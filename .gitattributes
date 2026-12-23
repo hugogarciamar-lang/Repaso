@@ -4,3 +4,4 @@
 # Blobs are named by the SHA-256 of their bytes. Git must never change them.
 **/blobs/** binary
 *.png binary
+*.jpg binary

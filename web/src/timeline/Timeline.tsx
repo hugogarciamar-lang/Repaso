@@ -4,10 +4,11 @@
 // frame. Text, thumbnails and the playhead stay HTML.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { thumbUrl } from "../api/client";
+import { APP_COLORS, appOrder } from "../inspector/apps";
 import type { Label, Phase, Step } from "../api/types";
 import { usePlayer } from "../player/store";
 import {
-  G, appShares, arcLabel, arcPeak, filmTiles, layoutTimeline, rulerTicks, stepAt, type Layout, type Tick,
+  G, arcLabel, arcPeak, filmTiles, layoutTimeline, rulerTicks, stepAt, type Layout, type Tick,
 } from "./layout";
 
 interface Props {
@@ -19,7 +20,6 @@ interface Props {
   failure: Label["failure"];
 }
 
-const APP_COLORS = ["--color-app-1", "--color-app-2"];
 const PREVIEW_WIDTH = 240;
 
 function tokens() {
@@ -33,7 +33,7 @@ function tokens() {
 }
 
 export function Timeline({ runId, steps, phases, critical, cause, failure }: Props) {
-  const { index, go, focusApp, toggleApp } = usePlayer();
+  const { index, go, focusApp } = usePlayer();
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -42,11 +42,7 @@ export function Timeline({ runId, steps, phases, critical, cause, failure }: Pro
 
   const layout = useMemo(() => layoutTimeline(steps, phases, width), [steps, phases, width]);
   const ticks = useMemo(() => rulerTicks(layout, steps), [layout, steps]);
-  const shares = useMemo(() => appShares(steps), [steps]);
-  const appColor = useMemo(() => {
-    const order = shares.map((s) => s.app);
-    return (app: string | null) => (app == null ? -1 : order.indexOf(app));
-  }, [shares]);
+  const appColor = useMemo(() => appOrder(steps), [steps]);
 
   // Thumbnails keep the screen's proportions at the filmstrip's height.
   const first = steps[0]?.before;
@@ -92,20 +88,6 @@ export function Timeline({ runId, steps, phases, critical, cause, failure }: Pro
 
   return (
     <>
-      <div className="apps">
-        {shares.map((s, i) => (
-          <button key={s.app} type="button" className="app" aria-pressed={focusApp === s.app}
-            onClick={() => toggleApp(s.app)}
-            title={focusApp === s.app ? "Show every app" : `Dim the other apps`}>
-            <span className="swatch" style={{ background: `var(${APP_COLORS[i] ?? "--color-text-3"})` }} />
-            {s.app} {s.percent}%
-          </button>
-        ))}
-        <span className="hint">
-          Arrow keys step, Shift for 10, Space plays{critical !== null ? ", F for failure" : ""}
-        </span>
-      </div>
-
       <div className="tracks">
         <div className="track-names" aria-hidden="true">
           <span className="position" style={{ top: 0, height: G.rulerH }}>{step.index}</span>

@@ -1,7 +1,11 @@
-// The inspector: the step, what the agent was thinking, and what the edits say
-// about it. Everything from the run is rendered as text, never as HTML.
+// Step details: what the agent was thinking, what the edits say about the
+// step, and the apps the run used. The panel's header names the step.
+// Everything from the run is rendered as text, never as HTML.
+import { useMemo } from "react";
 import type { Correction, Label, Reasoning, RunDetail, Step } from "../api/types";
+import { clock } from "../format";
 import { usePlayer } from "../player/store";
+import { APP_COLORS, appsOf } from "./apps";
 
 const FAILURE: Record<NonNullable<Label["failure"]>, string> = {
   grounding: "Grounding",
@@ -32,13 +36,6 @@ export function StepDetails({ step, steps, detail }: Props) {
 
   return (
     <>
-      <section className="panel-section head">
-        <p className="muted">
-          Step {step.index} of {steps.length}
-        </p>
-        <h2 className="step-title">{step.summary}</h2>
-      </section>
-
       <section className="panel-section">
         <div className="section-head">
           <h2>Reasoning</h2>
@@ -85,7 +82,54 @@ export function StepDetails({ step, steps, detail }: Props) {
           <p className="body">This happened after the mistake, so it stays out of the export.</p>
         </section>
       )}
+
+      <AppsSection steps={steps} />
     </>
+  );
+}
+
+function AppsSection({ steps }: { steps: Step[] }) {
+  const apps = useMemo(() => appsOf(steps), [steps]);
+  const focusApp = usePlayer((s) => s.focusApp);
+  const toggleApp = usePlayer((s) => s.toggleApp);
+  const color = (i: number) => `var(${APP_COLORS[i] ?? "--color-text-3"})`;
+  return (
+    <section className="panel-section apps-section" aria-label="Apps">
+      <div className="section-head">
+        <h2>Apps</h2>
+        {apps.totalMs !== null && <span className="muted-3">{clock(apps.totalMs)}</span>}
+      </div>
+      {apps.rows.length === 0 ? (
+        <p className="body">This run doesn't say which app each step used.</p>
+      ) : (
+        <>
+          {apps.totalMs !== null && apps.totalMs > 0 && (
+            <div className="share-bar" aria-hidden="true">
+              {apps.rows.map((r, i) => (
+                <span key={r.app} style={{ flexGrow: r.ms ?? 0, background: color(i) }} />
+              ))}
+            </div>
+          )}
+          {apps.rows.map((r, i) => (
+            <button key={r.app} type="button" className="app-row" aria-pressed={focusApp === r.app}
+              title={focusApp === r.app ? "Show every app on the timeline" : "Dim the other apps on the timeline"}
+              onClick={() => toggleApp(r.app)}>
+              <span className="swatch" style={{ background: color(i) }} />
+              <span className="grow">{r.app}</span>
+              <span className="app-steps">{r.steps} {r.steps === 1 ? "step" : "steps"}</span>
+              <span className="app-time">{r.ms !== null ? clock(r.ms) : ""}</span>
+              <span className="app-share">{r.percent !== null ? `${r.percent}%` : ""}</span>
+            </button>
+          ))}
+          {apps.totalMs === null && <p className="body">No times were recorded, so time isn't split by app.</p>}
+          {apps.unknown > 0 && (
+            <p className="body">
+              {apps.unknown} {apps.unknown === 1 ? "step doesn't" : "steps don't"} say which app.
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
