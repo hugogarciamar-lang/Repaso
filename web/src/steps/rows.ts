@@ -1,7 +1,7 @@
 import type { Phase, Step } from "../api/types";
 
 export type Row =
-  | { kind: "phase"; name: string; first: number; last: number }
+  | { kind: "phase"; name: string; first: number; last: number; open: boolean }
   | { kind: "step"; index: number }; // index into steps, from 0
 
 /** Phases from run.json, or from the steps' own phase ids when it has none. */
@@ -24,8 +24,19 @@ export function matches(step: Step, query: string): boolean {
   return step.summary.toLowerCase().includes(q);
 }
 
-/** The list's rows: a header for each phase, then its steps that match. */
-export function buildRows(steps: Step[], phases: Phase[], query = ""): Row[] {
+/** Phases the person folded or opened, by their first step. A phase they
+ *  haven't touched is open only while it holds the current step. */
+export type Folds = Record<number, boolean>;
+
+export function phaseOpen(folds: Folds, phase: { first: number; last: number }, current: number) {
+  return folds[phase.first] ?? (current >= phase.first && current <= phase.last);
+}
+
+/** The list's rows: a header for each phase, then its steps that match. A
+ *  folded phase shows only its header. While finding, every phase is open. */
+export function buildRows(
+  steps: Step[], phases: Phase[], query = "", isOpen: (phase: Phase) => boolean = () => true,
+): Row[] {
   const rows: Row[] = [];
   let p = 0;
   const ordered = phasesOf(steps, phases);
@@ -34,9 +45,11 @@ export function buildRows(steps: Step[], phases: Phase[], query = ""): Row[] {
     while (p < ordered.length && step.index > ordered[p]!.last) p++;
     const phase = ordered[p];
     const header = rows.findLast((r) => r.kind === "phase");
-    if (phase && step.index >= phase.first && (!header || header.first !== phase.first))
-      rows.push({ kind: "phase", name: phase.name, first: phase.first, last: phase.last });
-    rows.push({ kind: "step", index });
+    const inPhase = phase && step.index >= phase.first;
+    const open = !inPhase || query.trim() !== "" || isOpen(phase);
+    if (inPhase && (!header || header.first !== phase.first))
+      rows.push({ kind: "phase", name: phase.name, first: phase.first, last: phase.last, open });
+    if (open) rows.push({ kind: "step", index });
   });
   return rows;
 }

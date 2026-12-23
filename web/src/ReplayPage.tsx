@@ -6,7 +6,7 @@ import { NARROW, useKeyboard } from "./player/keyboard";
 import { PLAY_MS, usePreload } from "./player/preload";
 import { usePlayer } from "./player/store";
 import { Screen } from "./screen/Screen";
-import { StepList } from "./steps/StepList";
+import { StepsPanel } from "./steps/StepList";
 import { Timeline } from "./timeline/Timeline";
 import { TopBar } from "./TopBar";
 import { Divider } from "./workspace/Divider";
@@ -77,9 +77,7 @@ export function ReplayPage({ runId }: { runId: string }) {
         onToggleLeft={() => ws.toggleLeft(window.matchMedia(NARROW).matches)} />
       {ws.view === "review" ? (
         <div className="panels" data-max={ws.maximized ?? undefined}>
-          <Panel id="steps" as="nav" label="Steps" title={<h2>Steps</h2>}>
-            <StepList steps={steps.data} phases={run.data.run.phases} critical={crit} />
-          </Panel>
+          <StepsPanel steps={steps.data} phases={run.data.run.phases} critical={crit} />
           <Panel id="screen" as="main" label="Screen" title={<h2>Screen</h2>}>
             <Screen runId={runId} step={step} />
           </Panel>
