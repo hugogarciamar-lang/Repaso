@@ -125,3 +125,26 @@ def test_the_schema_for_the_page_has_every_field_of_a_step():
 
     step = schema()["$defs"]["Step"]
     assert set(step["required"]) == set(Step.model_fields)
+
+
+def test_makes_a_240_px_thumbnail_once_and_keeps_it(sample_dir, tmp_path):
+    from io import BytesIO
+
+    from PIL import Image
+
+    client = serve(sample_dir, tmp_path / "index.sqlite")
+    step = client.get("/api/runs/sample_run/steps").json()[0]
+    sha = step["before"]["image"].removeprefix("sha256:")
+    r = client.get(f"/api/runs/sample_run/thumbs/{sha}")
+    assert r.headers["content-type"] == "image/webp"
+    with Image.open(BytesIO(r.content)) as thumb:
+        assert thumb.size == (240, 150)  # 1280 × 800 keeps its proportions
+    cached = tmp_path / "cache" / "thumbs" / sha[:2] / f"{sha}.webp"
+    assert cached.is_file()
+    assert not list(sample_dir.rglob("*.webp"))  # the run folder is never written to
+
+
+def test_an_element_list_has_no_thumbnail(client):
+    step = client.get("/api/runs/sample_run/steps").json()[0]
+    sha = step["before"]["elements"].removeprefix("sha256:")
+    assert client.get(f"/api/runs/sample_run/thumbs/{sha}").status_code == 400

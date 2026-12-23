@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { useRun, useSteps } from "./api/client";
 import { StepDetails } from "./inspector/StepDetails";
 import { Message } from "./Message";
+import { useKeyboard } from "./player/keyboard";
 import { PLAY_MS, usePreload } from "./player/preload";
 import { usePlayer } from "./player/store";
 import { Screen } from "./screen/Screen";
 import { StepList } from "./steps/StepList";
+import { Timeline } from "./timeline/Timeline";
 import { TopBar } from "./TopBar";
 
 /** The step in the address (?step=218), counted from 1, or null. */
@@ -25,6 +27,12 @@ export function ReplayPage({ runId }: { runId: string }) {
   const reset = usePlayer((s) => s.reset);
   const move = usePlayer((s) => s.move);
   usePreload(runId, steps.data ?? [], index, showAfter);
+
+  // The critical step and its cause, from the folded edits (rule 3).
+  const label = run.data?.labels.find((l) => l.step === run.data?.critical) ?? null;
+  const critical = steps.data?.findIndex((s) => s.id === run.data?.critical) ?? -1;
+  const cause = steps.data?.findIndex((s) => s.id === label?.cause_step) ?? -1;
+  useKeyboard(critical >= 0 ? critical : null);
 
   useEffect(() => {
     if (!playing) return;
@@ -52,7 +60,6 @@ export function ReplayPage({ runId }: { runId: string }) {
     return <Message title="This run has no steps">Import it again, then open it.</Message>;
 
   const step = steps.data[index] ?? steps.data[0]!;
-  const critical = steps.data.findIndex((s) => s.id === run.data.critical);
   return (
     <div className={stepsOpen ? "replay steps-open" : "replay"}>
       <TopBar run={run.data.run} onToggleSteps={() => setStepsOpen((o) => !o)} />
@@ -66,7 +73,11 @@ export function ReplayPage({ runId }: { runId: string }) {
       <aside className="inspector" aria-label="Step details">
         <StepDetails step={step} steps={steps.data} detail={run.data} />
       </aside>
-      <section className="timeline" aria-label="Timeline" />
+      <section className="timeline" aria-label="Timeline">
+        <Timeline runId={runId} steps={steps.data} phases={run.data.run.phases}
+          critical={critical >= 0 ? critical : null} cause={cause >= 0 ? cause : null}
+          failure={label?.failure ?? null} />
+      </section>
     </div>
   );
 }

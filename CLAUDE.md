@@ -24,24 +24,31 @@ Hugo knows HTML, CSS and some JavaScript and Python. He wants to understand the 
 
 ## Current state
 
-**M0 is done.** Next is **M1**, the replay page, in section 10 of the architecture. Work on one milestone at a time, and stop when its check passes so Hugo can try it.
+**M1 is done.** Next is **M2**, the OSWorld 2.0 importer, in section 10 of the architecture. Work on one milestone at a time, and stop when its check passes so Hugo can try it.
 
 What exists:
 - `backend/replay/models.py`: the schema from section 5, unchanged.
 - `backend/replay/store.py`: blobs, loading a run, `fold()` (edits into current state), `append_edit()`, `undo()`, checking a run folder, and the SQLite index.
-- `backend/replay/cli.py`: `replay open` (check, index, print a summary) and `replay reindex`. In M1, `open` also starts the server and the page.
+- `backend/replay/api.py`: the server. Runs, steps, blobs and 240 px WebP thumbnails (cached in `data/cache/thumbs`). Refuses any Host or Origin that isn't this computer. `schema()` feeds `npm run types`.
+- `backend/replay/cli.py`: `replay open` (check, index, serve the built page on 127.0.0.1:8765, open the browser), `replay reindex`, `replay schema`.
+- `web/`: the replay page. Screen with the agent's pointer and before/after, step list (virtual, follows the player, find by number or words), timeline on one canvas (bars by duration, phases, apps, arc from cause to critical step, preview on hover, drag to scrub), inspector, keyboard. The step is kept in the address (`?step=218`).
 - `samples/sample_run`: made by `samples/make_sample_run.py`. `expected/` holds only `edits.jsonl` so far; the expected export comes in M5.
-- 35 tests: the schema, the sample's facts, the edit rules, the command and index.
+- Tests: 62 backend (pytest), 23 unit (Vitest: layout, rows, keys, player), 4 end-to-end (Playwright in Edge, the M1 check).
 
 Decisions made in M0:
 - A new critical label leaves the old one as a label that is no longer critical. Undoing the new one makes the old one critical again.
 - The index is keyed by run id. Two folders with the same id share one row, so importers must give runs unique ids.
 - Mail screens in the sample come from `dom`, Accounts screens from `a11y`. Mail has no taskbar elements, so "Switch to Accounts" has a click position but no target.
-- Message 7 in the sample's inbox holds a hostile instruction and a `<script>` tag on purpose, to test that run text is shown as plain text.
+- Message 7 in the sample's inbox holds a hostile instruction and a `<script>` tag on purpose, to test that run text is shown as plain text. It lives in element lists, so M3's element card must be tested against it.
 
-Before M1: `docs/DESIGN.md` names `docs/prototype.html` and `docs/screens/`, but neither is in the repository yet.
+Decisions made in M1:
+- The Paper file's tokens won over the old ones in DESIGN.md (23 December 2026). `--color-edge-strong`, `--color-bar`, `--color-bar-after` and the `--mark-*` colors are used in Paper but aren't Paper tokens yet.
+- FastAPI depends on `opentelemetry-api`, which sends nothing on its own. A test fails if an OpenTelemetry SDK or exporter is ever installed.
+- The sample has no critical label, so step 218 isn't red until a reviewer marks it (M4). To see the arc and failure card now, copy the sample into `data/runs/` with `expected/edits.jsonl` as its `edits.jsonl` and a different id in `run.json`.
+- Play moves one step every 500 ms. A step with no recorded time gets a 4 px stub on the timeline, not a guessed height.
+- `docs/prototype.html` and `docs/screens/` still don't exist; Paper is the reference.
 
-The project sits in OneDrive, which locks and marks files read-only. If uv says "Access denied" (`Acceso denegado`) on a file in `backend\.venv`, delete `backend\.venv` and run the command again. Tests must not copy folder attributes from `samples/`.
+The project sits in OneDrive, which locks and marks files read-only. If uv says "Access denied" (`Acceso denegado`) on a file in `backend\.venv`, delete `backend\.venv` and run the command again. A running `replay open` also locks `replay.exe`: stop it before `uv add` or `uv sync`. Tests must not copy folder attributes from `samples/`.
 
 Update this section whenever a milestone ends.
 
@@ -82,12 +89,13 @@ uv run --project backend python samples/make_sample_run.py   # regenerate the sa
 
 Regenerating the sample needs Segoe UI, so it only works on Windows. The same code always writes the same bytes, so `git status` should show no change afterwards.
 
-Coming in M1:
-
 ```powershell
-cd web; npm install; npm run dev            # interface during development
-cd web; npm test
-cd web; npm run types                       # rebuild types from the Pydantic schema
+cd web; npm install; npm run build          # build the page that replay open serves
+cd web; npm run dev                         # during development: page on 127.0.0.1:5173, needs replay open running
+cd web; npm test                            # unit tests (Vitest)
+cd web; npm run e2e                         # builds, starts its own server on 8766, runs Playwright in Edge
+cd web; npm run check                       # type-check
+cd web; npm run types                       # rebuild src/api/types.ts from the Pydantic schema
 ```
 
 ## Ways of working

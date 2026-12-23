@@ -4,9 +4,10 @@ It reads run folders through store.py and hands them to the web page as JSON.
 It binds to 127.0.0.1 only (rule 6), and refuses any request whose Host or
 Origin isn't this computer, so a website open in another tab can't read runs.
 
-M1 serves runs, steps and blobs. Edits arrive in M4, export in M5.
+M1 serves runs, steps, blobs and thumbnails. Edits arrive in M4, export in M5.
 """
 
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -19,6 +20,8 @@ from replay.models import Correction, Edit, Element, Label, Run, Step
 from replay.store import HEX64, find_blob, fold, list_runs, load_edits, load_run, load_steps
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
+THUMB_WIDTH = 240
+IMMUTABLE = {"Cache-Control": "public, max-age=31536000, immutable"}
 
 
 # Shapes the server sends that aren't stored on disk. They live here, not in
@@ -99,12 +102,29 @@ def _origin_is_local(origin: str) -> bool:
     return urlsplit(origin).hostname in LOCAL_HOSTS
 
 
-def create_app(index_path: Path, web_dist: Path | None = None) -> FastAPI:
+def make_thumb(source: Path, target: Path) -> None:
+    """Write a 240 px wide WebP of a screenshot. Written aside, then moved, so a
+    half-written file is never served."""
+    from PIL import Image
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(source) as image:
+        height = max(1, round(image.height * THUMB_WIDTH / image.width))
+        small = image.convert("RGB").resize((THUMB_WIDTH, height), Image.Resampling.LANCZOS)
+    partial = target.with_suffix(f".{os.getpid()}.part")
+    small.save(partial, "WEBP", quality=80)
+    partial.replace(target)
+
+
+def create_app(index_path: Path, web_dist: Path | None = None,
+               cache_dir: Path | None = None) -> FastAPI:
     """Build the server for the runs listed in the index at index_path.
 
     web_dist is the built page (web/dist). Without it, only /api answers, which
-    is how it runs during development behind Vite.
+    is how it runs during development behind Vite. Thumbnails are kept in
+    cache_dir, next to the index unless told otherwise.
     """
+    thumbs = (cache_dir or index_path.parent / "cache") / "thumbs"
     app = FastAPI(title="replay", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -151,7 +171,22 @@ def create_app(index_path: Path, web_dist: Path | None = None) -> FastAPI:
         except FileNotFoundError:
             raise HTTPException(404, "This run has no such blob.") from None
         # The name is the hash of the bytes, so they never change.
-        return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+        return FileResponse(path, headers=IMMUTABLE)
+
+    @app.get("/api/runs/{run_id}/thumbs/{sha}")
+    def thumb(run_id: str, sha: str) -> Response:
+        if not HEX64.fullmatch(sha):
+            raise HTTPException(400, "A blob name is 64 hex characters.")
+        try:
+            source = find_blob(run_dir(run_id), "sha256:" + sha)
+        except FileNotFoundError:
+            raise HTTPException(404, "This run has no such blob.") from None
+        if source.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+            raise HTTPException(400, "Only screenshots have thumbnails.")
+        target = thumbs / sha[:2] / f"{sha}.webp"
+        if not target.exists():
+            make_thumb(source, target)
+        return FileResponse(target, media_type="image/webp", headers=IMMUTABLE)
 
     if web_dist is not None and (web_dist / "index.html").is_file():
         root = web_dist.resolve()
