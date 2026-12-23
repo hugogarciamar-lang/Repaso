@@ -31,9 +31,9 @@ What exists:
 - `backend/replay/store.py`: blobs, loading a run, `fold()` (edits into current state), `append_edit()`, `undo()`, checking a run folder, and the SQLite index.
 - `backend/replay/api.py`: the server. Runs, steps, blobs and 240 px WebP thumbnails (cached in `data/cache/thumbs`). Refuses any Host or Origin that isn't this computer. `schema()` feeds `npm run types`.
 - `backend/replay/cli.py`: `replay open` (check, index, serve the built page on 127.0.0.1:8765, open the browser), `replay reindex`, `replay schema`.
-- `web/`: the replay page. Screen with the agent's pointer and before/after, step list (virtual, follows the player, find by number or words), timeline on one canvas (bars by duration, phases, apps, arc from cause to critical step, preview on hover, drag to scrub), inspector, keyboard. The step is kept in the address (`?step=218`).
+- `web/`: the replay page. Screen with the agent's pointer and before/after, step list (virtual, follows the player, find by number or words), timeline laid out like a video editor (ruler, a clip per phase with a filmstrip over bars by duration, app track, playhead, arc from cause to critical step, preview on hover, drag to scrub), inspector, keyboard. The step is kept in the address (`?step=218`).
 - `samples/sample_run`: made by `samples/make_sample_run.py`. `expected/` holds only `edits.jsonl` so far; the expected export comes in M5.
-- Tests: 62 backend (pytest), 23 unit (Vitest: layout, rows, keys, player), 4 end-to-end (Playwright in Edge, the M1 check).
+- Tests: 62 backend (pytest), 25 unit (Vitest: layout, rows, keys, player), 4 end-to-end (Playwright in Edge, the M1 check).
 
 Decisions made in M0:
 - A new critical label leaves the old one as a label that is no longer critical. Undoing the new one makes the old one critical again.

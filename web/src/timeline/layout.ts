@@ -3,20 +3,29 @@
 import type { Label, Phase, Step } from "../api/types";
 import { durationMs } from "../format";
 
-/** Sizes in CSS pixels, from the Paper file. */
+/** Sizes in CSS pixels. Top to bottom: ruler, clips (filmstrip over bars), app track. */
 export const G = {
-  height: 122, // the canvas
-  base: 108, // bottom of the bars
-  minBar: 14,
-  maxBar: 46,
-  markBar: 50, // the cause and the critical step
+  rulerH: 22, // step numbers and ticks
+  clipTop: 26, // a clip per phase starts here
+  filmH: 36, // screen thumbnails along the top of each clip
+  base: 124, // bottom of the bars
+  clipBottom: 129,
+  appY: 135, // the app track
+  appH: 4,
+  height: 140, // the canvas
+  minBar: 8,
+  maxBar: 34,
+  markBar: 38, // the cause and the critical step
   unknownBar: 4, // a step with no recorded time: a stub, not a guess
-  gap: 8, // between phases
-  appLineY: 112,
-  appLineH: 3,
-  arcTop: 10,
-  arcFoot: 52,
+  gap: 12, // between phases
+  inset: 4, // room inside a clip's edge, on each side of the bars
+  arcTop: 66, // the curve's control points; its highest point is 3/4 of the way up
+  arcFoot: 84,
+  minLabelGap: 56, // the least room between two numbers on the ruler
 } as const;
+
+/** Where the arc is highest, so its label can sit on it. */
+export const arcPeak = G.arcFoot + 0.75 * (G.arcTop - G.arcFoot);
 
 export interface Group {
   name: string;
@@ -55,10 +64,10 @@ function groupsOf(steps: Step[], phases: Phase[]): Omit<Group, "x" | "width">[] 
 export function layoutTimeline(steps: Step[], phases: Phase[], width: number): Layout {
   const bare = groupsOf(steps, phases);
   const n = Math.max(1, steps.length);
-  const slot = Math.max(0, (width - G.gap * (bare.length - 1)) / n);
+  const slot = Math.max(0, (width - 2 * G.inset - G.gap * (bare.length - 1)) / n);
   const groups = bare.map((g, gi) => ({
     ...g,
-    x: g.first * slot + gi * G.gap,
+    x: G.inset + g.first * slot + gi * G.gap,
     width: (g.last - g.first + 1) * slot,
   }));
   const x: number[] = [];
@@ -90,6 +99,46 @@ export function stepAt(layout: Layout, px: number): number | null {
   for (const group of groups) if (px >= group.x - G.gap / 2) g = group;
   const i = g.first + Math.floor((px - g.x) / slot);
   return Math.max(g.first, Math.min(g.last, i));
+}
+
+export interface Tick {
+  i: number; // index into steps
+  x: number; // center of the step's bar
+  label: number | null; // the step number on a major tick
+}
+
+/** Ticks on the ruler: a numbered one every k steps, where k is the smallest
+ *  round number that keeps the numbers apart, and finer ones between. */
+export function rulerTicks(layout: Layout, steps: Step[]): Tick[] {
+  const { slot, x, barWidth } = layout;
+  if (slot <= 0) return [];
+  const k = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000]
+    .find((n) => n * slot >= G.minLabelGap) ?? 10000;
+  const minor = [k / 5, k / 2].find((m) => Number.isInteger(m) && m * slot >= 6) ?? k;
+  const ticks: Tick[] = [];
+  steps.forEach((s, i) => {
+    if (s.index % minor !== 0) return;
+    ticks.push({ i, x: x[i]! + barWidth / 2, label: s.index % k === 0 ? s.index : null });
+  });
+  return ticks;
+}
+
+export interface Tile {
+  i: number; // the step whose screen it shows
+  x: number; // left edge, relative to its clip
+}
+
+/** The filmstrip of one clip: tiles side by side, each showing the step at its middle. */
+export function filmTiles(layout: Layout, group: Group, tileWidth: number): Tile[] {
+  const left = group.x - G.inset;
+  const width = group.width + 2 * G.inset;
+  if (tileWidth <= 0) return [];
+  const tiles: Tile[] = [];
+  for (let x = 0; x < width; x += tileWidth) {
+    const i = stepAt(layout, left + Math.min(width, x + tileWidth / 2));
+    tiles.push({ i: Math.max(group.first, Math.min(group.last, i ?? group.first)), x });
+  }
+  return tiles;
 }
 
 export interface AppShare {

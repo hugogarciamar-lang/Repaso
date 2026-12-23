@@ -108,7 +108,12 @@ Always starts with the step, its summary and what the agent was thinking. Then o
 Rows in the failure card are evidence. Pointing at one lights up that element on the screen, and a step row jumps there.
 
 ### Timeline
-- One bar per step, taller when the step took longer. Small gaps separate phases, and a colored line under the bars shows the app.
+Laid out like a video editor, with few controls. Top to bottom:
+- **Ruler:** step numbers, spaced at least 56 px apart, with finer ticks between.
+- **Clips:** one per phase, with its name in the corner. The clip holding the current step has the `--color-edge-strong` border. Along its top runs a filmstrip of the screens before each action, each thumbnail showing the step at its middle. Under it, one bar per step, taller when the step took longer.
+- **App track:** a colored line per step showing the app.
+- **Playhead:** a `--color-text` line through every track, with a handle on the ruler. Never red.
+- Track names (Screens, Steps, Apps) sit in a 56 px column on the left, under the current step number.
 - The cause is a white bar, the critical step red, a corrected step blue. The arc joins the first two, with its label in the middle: "Forgotten for 156 steps".
 - The label's words depend on the failure type. Use "Forgotten for…" for state drift only. For the rest, use "Caused 156 steps earlier".
 - Pointing at it shows a preview of that step. Dragging scrubs.
