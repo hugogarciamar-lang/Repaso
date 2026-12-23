@@ -1,23 +1,31 @@
 
+<p align="center">
+  <img alt="Repaso logo" src="docs/media/logo.svg" width="112" height="112">
+</p>
+
+<h1 align="center">Repaso</h1>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/banner-dark.svg">
-    <img alt="Repaso. Find the step that broke your agent." src="docs/media/banner-light.svg" width="900">
-  </picture>
+  <b>Find the step that broke your agent.</b><br>
+  Replay a computer-use agent's run, see where it went wrong, and turn the fix into training data.
 </p>
 
 <p align="center">
-  Replay a computer-use agent's run, find where it went wrong,<br>
-  and turn the fix into training data. Everything stays on your computer.
+  Built by <a href="https://github.com/hugogarciamar-lang">Hugo García</a> at The CUA Company
 </p>
 
 <p align="center">
-  <img alt="Status: early" src="https://img.shields.io/badge/status-early-ee8175?style=flat-square&labelColor=1e1e1e">
-  <img alt="Runs locally" src="https://img.shields.io/badge/runs-locally-5b9189?style=flat-square&labelColor=1e1e1e">
-  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-7fb0ea?style=flat-square&labelColor=1e1e1e">
-  <img alt="React and TypeScript" src="https://img.shields.io/badge/react-typescript-7fb0ea?style=flat-square&labelColor=1e1e1e">
+  <img alt="Built with TypeScript" src="https://img.shields.io/badge/built_with-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white&labelColor=1e1e1e&color=3178C6">
+  <img alt="React" src="https://img.shields.io/badge/React-1e1e1e?style=flat-square&logo=react&logoColor=white&labelColor=1e1e1e&color=3a3a3a">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python_3.12-1e1e1e?style=flat-square&logo=python&logoColor=white&labelColor=1e1e1e&color=3776AB">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-1e1e1e?style=flat-square&logo=fastapi&logoColor=white&labelColor=1e1e1e&color=009688">
 </p>
+
+<p align="center">
+  <img alt="Scrubbing through a 318-step run, jumping to the failure at step 218, then to its cause at step 62" src="docs/media/tour.gif" width="100%">
+</p>
+
+<p align="center"><sub>The real app, on an invented run that a reviewer has already marked.</sub></p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
@@ -26,10 +34,6 @@
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/DESIGN.md">Design</a>
 </p>
-
-![Scrubbing through a 318-step run, jumping to the failure at step 218, then to its cause at step 62](docs/media/tour.gif)
-
-<p align="center"><sub>The real app, on an invented run that a reviewer has already marked.</sub></p>
 
 ## Why
 
@@ -125,4 +129,4 @@ Found a bug, or have a failed run that would make a good test? [Open an issue](h
 
 ---
 
-<p align="center"><sub><b>Repaso</b> is Spanish for going back over something to check it. It also contains <i>paso</i>, a step.<br>Made by The CUA Company.</sub></p>
+<p align="center"><sub><b>Repaso</b> is Spanish for going back over something to check it. It also contains <i>paso</i>, a step.</sub></p>
