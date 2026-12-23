@@ -5,6 +5,7 @@ import { Message } from "./Message";
 import { PLAY_MS, usePreload } from "./player/preload";
 import { usePlayer } from "./player/store";
 import { Screen } from "./screen/Screen";
+import { StepList } from "./steps/StepList";
 import { TopBar } from "./TopBar";
 
 /** The step in the address (?step=218), counted from 1, or null. */
@@ -51,10 +52,14 @@ export function ReplayPage({ runId }: { runId: string }) {
     return <Message title="This run has no steps">Import it again, then open it.</Message>;
 
   const step = steps.data[index] ?? steps.data[0]!;
+  const critical = steps.data.findIndex((s) => s.id === run.data.critical);
   return (
     <div className={stepsOpen ? "replay steps-open" : "replay"}>
       <TopBar run={run.data.run} onToggleSteps={() => setStepsOpen((o) => !o)} />
-      <nav className="steps" aria-label="Steps" />
+      <nav className="steps" aria-label="Steps">
+        <StepList steps={steps.data} phases={run.data.run.phases}
+          critical={critical >= 0 ? critical : null} />
+      </nav>
       <main className="stage">
         <Screen runId={runId} step={step} />
       </main>
