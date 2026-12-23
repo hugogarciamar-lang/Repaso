@@ -17,8 +17,18 @@ def index(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def run_copy(sample_dir: Path, tmp_path: Path) -> Path:
-    """A full copy of the sample, blobs included, that tests may change."""
-    return Path(shutil.copytree(sample_dir, tmp_path / "runs" / "sample_run"))
+    """A full copy of the sample, blobs included, that tests may change.
+
+    Only file contents are copied. OneDrive marks synced folders read-only, and
+    copying that mark would stop the test from deleting its own copy.
+    """
+    target = tmp_path / "runs" / "sample_run"
+    for src in sample_dir.rglob("*"):
+        if src.is_file():
+            dst = target / src.relative_to(sample_dir)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+    return target
 
 
 def test_open_checks_the_sample_indexes_it_and_prints_a_summary(sample_dir, index, capsys):
