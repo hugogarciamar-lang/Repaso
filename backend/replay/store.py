@@ -9,6 +9,8 @@ never contains the colon, because Windows doesn't allow one.
 import hashlib
 import os
 import re
+import sqlite3
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -169,3 +171,125 @@ def undo(run_dir: Path, author: str, at: str, edit_id: str) -> State | None:
     if not live:
         return None
     return append_edit(run_dir, Remove(id=edit_id, at=at, author=author, edit=live[-1].id))
+
+
+# ---------------------------------------------------------------------------
+# Checking a run folder
+# ---------------------------------------------------------------------------
+
+
+class NotARun(ValueError):
+    """The folder can't be opened as a run. The message says what to do."""
+
+
+def check_run(run_dir: Path) -> tuple[Run, list[Step], list[Edit]]:
+    """Load everything in a run folder and confirm it holds together."""
+    if not (run_dir / "run.json").is_file():
+        raise NotARun(f"{run_dir} isn't a run. Choose a folder that contains run.json.")
+    if not (run_dir / "steps.jsonl").is_file():
+        raise NotARun(f"{run_dir} has no steps.jsonl. Import the run again.")
+    run, steps, edits = load_run(run_dir), load_steps(run_dir), load_edits(run_dir)
+    if run.step_count != len(steps):
+        raise NotARun(f"run.json says {run.step_count} steps but steps.jsonl has {len(steps)}.")
+    refs = set()
+    for s in steps:
+        for obs in (s.before, s.after):
+            if obs is not None:
+                refs.add(obs.image)
+                if obs.elements is not None:
+                    refs.add(obs.elements)
+    missing = []
+    for ref in sorted(refs):
+        try:
+            find_blob(run_dir, ref)
+        except FileNotFoundError:
+            missing.append(ref)
+    if missing:
+        raise NotARun(f"{len(missing)} screenshots or element lists are missing from blobs/, "
+                      f"starting with {missing[0]}. Import the run again.")
+    return run, steps, edits
+
+
+# ---------------------------------------------------------------------------
+# The index: one SQLite row per run, rebuilt from the folders at any time
+# ---------------------------------------------------------------------------
+
+INDEX_COLUMNS = """
+    id TEXT PRIMARY KEY,
+    path TEXT NOT NULL,
+    task TEXT NOT NULL,
+    source TEXT NOT NULL,
+    step_count INTEGER NOT NULL,
+    duration_ms INTEGER,
+    checks_passed INTEGER NOT NULL,
+    checks_total INTEGER NOT NULL,
+    edit_count INTEGER NOT NULL,
+    critical_step TEXT
+"""
+
+
+def _connect(index_path: Path) -> sqlite3.Connection:
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(index_path)
+    db.row_factory = sqlite3.Row
+    db.execute(f"CREATE TABLE IF NOT EXISTS runs ({INDEX_COLUMNS})")
+    return db
+
+
+def _insert(db: sqlite3.Connection, row: dict) -> None:
+    columns = ", ".join(row)
+    marks = ", ".join("?" * len(row))
+    db.execute(f"INSERT OR REPLACE INTO runs ({columns}) VALUES ({marks})", list(row.values()))
+
+
+def index_row(run_dir: Path, run: Run, steps: list[Step], edits: list[Edit]) -> dict:
+    starts = [s.t_start_ms for s in steps]
+    ends = [s.t_end_ms for s in steps]
+    known = None not in starts and None not in ends and steps
+    return {
+        "id": run.id,
+        "path": str(run_dir.resolve()),
+        "task": run.task,
+        "source": run.source,
+        "step_count": len(steps),
+        "duration_ms": ends[-1] - starts[0] if known else None,  # unknown stays empty
+        "checks_passed": sum(c.passed for c in run.checkpoints),
+        "checks_total": len(run.checkpoints),
+        "edit_count": len(edits),
+        "critical_step": fold(edits).critical,
+    }
+
+
+def index_run(index_path: Path, run_dir: Path) -> dict:
+    """Check a run folder and add or refresh its row."""
+    row = index_row(run_dir, *check_run(run_dir))
+    with closing(_connect(index_path)) as db, db:
+        _insert(db, row)
+    return row
+
+
+def list_runs(index_path: Path) -> list[dict]:
+    with closing(_connect(index_path)) as db:
+        return [dict(r) for r in db.execute("SELECT * FROM runs ORDER BY id")]
+
+
+def reindex(index_path: Path, runs_dir: Path) -> tuple[list[dict], list[str]]:
+    """Throw the index away and build it again from the folders.
+
+    It reads every run in runs_dir and every folder the old index pointed at.
+    Returns the new rows and the problems that kept a folder out.
+    """
+    folders = {p.resolve() for p in runs_dir.glob("*/") if (p / "run.json").is_file()}
+    if index_path.exists():
+        folders |= {Path(r["path"]) for r in list_runs(index_path) if Path(r["path"]).exists()}
+    rows, problems = [], []
+    for folder in sorted(folders):
+        try:
+            rows.append(index_row(folder, *check_run(folder)))
+        except (NotARun, ValueError) as e:
+            problems.append(f"{folder}: {e}")
+    with closing(_connect(index_path)) as db, db:
+        db.execute("DELETE FROM runs")
+        for row in rows:
+            _insert(db, row)
+    return rows, problems
