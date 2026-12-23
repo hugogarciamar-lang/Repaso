@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useRun, useSteps } from "./api/client";
+import { StepDetails } from "./inspector/StepDetails";
 import { Message } from "./Message";
+import { PLAY_MS, usePreload } from "./player/preload";
 import { usePlayer } from "./player/store";
+import { Screen } from "./screen/Screen";
 import { TopBar } from "./TopBar";
 
 /** The step in the address (?step=218), counted from 1, or null. */
@@ -16,7 +19,17 @@ export function ReplayPage({ runId }: { runId: string }) {
   const [stepsOpen, setStepsOpen] = useState(false);
   const count = steps.data?.length ?? 0;
   const index = usePlayer((s) => s.index);
+  const showAfter = usePlayer((s) => s.showAfter);
+  const playing = usePlayer((s) => s.playing);
   const reset = usePlayer((s) => s.reset);
+  const move = usePlayer((s) => s.move);
+  usePreload(runId, steps.data ?? [], index, showAfter);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => move(1), PLAY_MS);
+    return () => window.clearInterval(timer);
+  }, [playing, move]);
 
   useEffect(() => {
     if (count > 0) reset(count, (stepFromAddress() ?? 1) - 1);
@@ -37,12 +50,17 @@ export function ReplayPage({ runId }: { runId: string }) {
   if (steps.data.length === 0)
     return <Message title="This run has no steps">Import it again, then open it.</Message>;
 
+  const step = steps.data[index] ?? steps.data[0]!;
   return (
     <div className={stepsOpen ? "replay steps-open" : "replay"}>
       <TopBar run={run.data.run} onToggleSteps={() => setStepsOpen((o) => !o)} />
       <nav className="steps" aria-label="Steps" />
-      <main className="stage" />
-      <aside className="inspector" aria-label="Step details" />
+      <main className="stage">
+        <Screen runId={runId} step={step} />
+      </main>
+      <aside className="inspector" aria-label="Step details">
+        <StepDetails step={step} steps={steps.data} detail={run.data} />
+      </aside>
       <section className="timeline" aria-label="Timeline" />
     </div>
   );
