@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "id": "sample_run",
+  "task": "Process this month's 12 supplier invoices in Accounts, following any instructions from finance in the inbox, then email a summary to Lena Ortiz.",
+  "agent": "sample-agent",
+  "source": "sample_generator",
+  "step_count": 318,
+  "phases": [
+    {
+      "id": "inbox",
+      "name": "Read the inbox",
+      "first": 1,
+      "last": 80
+    },
+    {
+      "id": "invoices",
+      "name": "Process invoices",
+      "first": 81,
+      "last": 287
+    },
+    {
+      "id": "report",
+      "name": "Report back",
+      "first": 288,
+      "last": 318
+    }
+  ],
+  "checkpoints": [
+    {
+      "name": "All 12 invoices processed",
+      "passed": true
+    },
+    {
+      "name": "Norvik invoices above the order total held",
+      "passed": false
+    },
+    {
+      "name": "Summary sent to finance",
+      "passed": true
+    }
+  ],
+  "policy": {
+    "allowed_use": "licensable",
+    "personal_data": "none"
+  }
+}

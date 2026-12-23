@@ -7,6 +7,9 @@ dependencies = [
     "pydantic>=2.14.4",
 ]
 
+[project.scripts]
+replay = "replay.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
 build-backend = "uv_build"
@@ -26,6 +29,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [dependency-groups]
 dev = [
+    "pillow>=13.0.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

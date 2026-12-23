@@ -24,7 +24,24 @@ Hugo knows HTML, CSS and some JavaScript and Python. He wants to understand the 
 
 ## Current state
 
-Nothing is built. Start at **M0** in section 10 of the architecture. Work on one milestone at a time, and stop when its check passes so Hugo can try it.
+**M0 is done.** Next is **M1**, the replay page, in section 10 of the architecture. Work on one milestone at a time, and stop when its check passes so Hugo can try it.
+
+What exists:
+- `backend/replay/models.py`: the schema from section 5, unchanged.
+- `backend/replay/store.py`: blobs, loading a run, `fold()` (edits into current state), `append_edit()`, `undo()`, checking a run folder, and the SQLite index.
+- `backend/replay/cli.py`: `replay open` (check, index, print a summary) and `replay reindex`. In M1, `open` also starts the server and the page.
+- `samples/sample_run`: made by `samples/make_sample_run.py`. `expected/` holds only `edits.jsonl` so far; the expected export comes in M5.
+- 35 tests: the schema, the sample's facts, the edit rules, the command and index.
+
+Decisions made in M0:
+- A new critical label leaves the old one as a label that is no longer critical. Undoing the new one makes the old one critical again.
+- The index is keyed by run id. Two folders with the same id share one row, so importers must give runs unique ids.
+- Mail screens in the sample come from `dom`, Accounts screens from `a11y`. Mail has no taskbar elements, so "Switch to Accounts" has a click position but no target.
+- Message 7 in the sample's inbox holds a hostile instruction and a `<script>` tag on purpose, to test that run text is shown as plain text.
+
+Before M1: `docs/DESIGN.md` names `docs/prototype.html` and `docs/screens/`, but neither is in the repository yet.
+
+The project sits in OneDrive, which locks and marks files read-only. If uv says "Access denied" (`Acceso denegado`) on a file in `backend\.venv`, delete `backend\.venv` and run the command again. Tests must not copy folder attributes from `samples/`.
 
 Update this section whenever a milestone ends.
 
@@ -52,11 +69,21 @@ Don't add Tailwind, a component library, an ORM, Electron or Docker without aski
 
 ## Commands
 
-M0 creates these. Keep the list correct.
+Keep the list correct.
 
 ```powershell
 cd backend; uv sync; uv run pytest          # install and test the backend
+cd backend; uv run ruff check . ../samples  # lint
 cd backend; uv run replay open ../samples/sample_run
+cd backend; uv run replay reindex           # rebuild data/index.sqlite from the run folders
+uv run --project backend python samples/make_sample_run.py   # regenerate the sample (from the repo root)
+```
+
+Regenerating the sample needs Segoe UI, so it only works on Windows. The same code always writes the same bytes, so `git status` should show no change afterwards.
+
+Coming in M1:
+
+```powershell
 cd web; npm install; npm run dev            # interface during development
 cd web; npm test
 cd web; npm run types                       # rebuild types from the Pydantic schema
