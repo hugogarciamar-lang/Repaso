@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "bare_run",
+  "task": "Read the inbox. A short run with no times, apps or element data.",
+  "agent": "sample-agent",
+  "source": "sample_generator",
+  "step_count": 12,
+  "phases": [
+    {
+      "id": "inbox",
+      "name": "Read the inbox",
+      "first": 1,
+      "last": 12
+    }
+  ],
+  "checkpoints": [],
+  "policy": {
+    "allowed_use": "licensable",
+    "personal_data": "none"
+  }
+}

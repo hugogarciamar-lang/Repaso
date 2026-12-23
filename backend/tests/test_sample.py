@@ -113,3 +113,19 @@ def test_expected_edits_mark_218_critical_and_correct_it_to_hold(sample_dir):
 def test_the_run_starts_with_no_edits(sample_dir):
     assert (sample_dir / "edits.jsonl").read_text(encoding="utf-8") == ""
     assert json.loads((sample_dir / "run.json").read_text(encoding="utf-8"))["id"] == "sample_run"
+
+
+BARE = Path(__file__).resolve().parents[2] / "samples" / "bare_run"
+
+
+def test_the_bare_run_is_12_steps_with_no_times_apps_or_elements(sample_dir):
+    from replay.store import check_run
+
+    run, steps, edits = check_run(BARE)
+    assert run.id != "sample_run"  # the index is keyed by run id
+    assert len(steps) == run.step_count == 12
+    assert edits == [] and run.checkpoints == []
+    for s in steps:
+        assert s.app is None and s.t_start_ms is None and s.t_end_ms is None
+        assert s.before.elements is None and s.action.target is None
+        assert s.after is None or s.after.elements is None

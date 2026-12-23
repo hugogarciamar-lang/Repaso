@@ -1,4 +1,5 @@
-"""Generate samples/sample_run, the invented run every test uses.
+"""Generate samples/sample_run, the invented run every test uses, and
+samples/bare_run, a 12-step run with no times, apps or elements.
 
 Run from the repository root:
 
@@ -15,6 +16,10 @@ How it works: two small fake apps (Mail and Accounts) keep their state in plain
 Python objects. Each step records what is on screen, does one action and
 changes the state. A screen is a list of elements; the screenshot is drawn
 from that same list, so hover boxes always match the picture.
+
+The bare run is the sample's first 12 steps with times, apps and element lists
+taken out, the way a thin importer might leave them. Every panel has to say
+what's missing instead of breaking or guessing.
 """
 
 from __future__ import annotations
@@ -46,6 +51,8 @@ from replay.models import (
 from replay.store import put_blob
 
 OUT = Path(__file__).parent / "sample_run"
+BARE_OUT = Path(__file__).parent / "bare_run"
+BARE_STEPS = 12
 SOURCE = "sample_generator"
 W, H = 1280, 800
 TOTAL_MS = 41 * 60 * 1000
@@ -712,6 +719,43 @@ def write_expected(folder: Path, steps: list[Step]) -> None:
             f.write(e.model_dump_json(exclude_none=True) + "\n")
 
 
+def build_bare(sample: Path, out: Path) -> None:
+    """The sample's first steps with no times, apps or elements, under its own id."""
+    from replay.store import find_blob, load_run, load_steps
+
+    def strip(obs: Observation | None) -> Observation | None:
+        if obs is None:
+            return None
+        image = put_blob(out, find_blob(sample, obs.image).read_bytes(), "png")
+        return obs.model_copy(update={"image": image, "elements": None})
+
+    steps = [
+        s.model_copy(update={
+            "app": None, "t_start_ms": None, "t_end_ms": None, "model_ms": None,
+            "before": strip(s.before), "after": strip(s.after),
+            # Without element lists, an action can't name its target.
+            "action": s.action.model_copy(update={"target": None}),
+        })
+        for s in load_steps(sample)[:BARE_STEPS]
+    ]
+    first = load_run(sample).phases[0]
+    run = Run(
+        id="bare_run",
+        task="Read the inbox. A short run with no times, apps or element data.",
+        agent="sample-agent",
+        source=SOURCE,
+        step_count=len(steps),
+        phases=[first.model_copy(update={"last": BARE_STEPS})],
+        checkpoints=[],
+        policy=Policy(allowed_use="licensable", personal_data="none"),
+    )
+    write_json(out / "run.json", run.model_dump(mode="json", exclude_none=True))
+    with open(out / "steps.jsonl", "w", encoding="utf-8", newline="\n") as f:
+        for s in steps:
+            f.write(s.model_dump_json(exclude_none=True) + "\n")
+    (out / "edits.jsonl").write_text("", encoding="utf-8")
+
+
 def blob_text(run_dir: Path, ref: str) -> str:
     from replay.store import find_blob
     return find_blob(run_dir, ref).read_text(encoding="utf-8")
@@ -732,15 +776,23 @@ def check(steps: list[Step]) -> None:
     assert steps[213].summary == "Open INV-2038", steps[213].summary
 
 
-def main() -> None:
-    if OUT.exists():
-        run_json = OUT / "run.json"
+def fresh(folder: Path) -> None:
+    """Empty a folder this script made before. Refuse any other."""
+    if folder.exists():
+        run_json = folder / "run.json"
         if not run_json.exists() or json.loads(run_json.read_text("utf-8"))["source"] != SOURCE:
-            sys.exit(f"{OUT} wasn't made by this script. Not touching it.")
-        shutil.rmtree(OUT)
-    OUT.mkdir()
+            sys.exit(f"{folder} wasn't made by this script. Not touching it.")
+        shutil.rmtree(folder)
+    folder.mkdir()
+
+
+def main() -> None:
+    fresh(OUT)
     build(OUT)
     print(f"Wrote {OUT}")
+    fresh(BARE_OUT)
+    build_bare(OUT, BARE_OUT)
+    print(f"Wrote {BARE_OUT}")
 
 
 if __name__ == "__main__":
