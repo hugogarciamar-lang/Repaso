@@ -74,7 +74,8 @@ Keep the list correct.
 ```powershell
 cd backend; uv sync; uv run pytest          # install and test the backend
 cd backend; uv run ruff check . ../samples  # lint
-cd backend; uv run replay open ../samples/sample_run
+cd backend; uv run replay open ../samples/sample_run              # check, index, serve on 127.0.0.1:8765, open the page
+cd backend; uv run replay open --no-serve ../samples/sample_run   # check and index only
 cd backend; uv run replay reindex           # rebuild data/index.sqlite from the run folders
 uv run --project backend python samples/make_sample_run.py   # regenerate the sample (from the repo root)
 ```

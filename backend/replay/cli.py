@@ -3,18 +3,22 @@
     replay open <run folder>   check a run, add it to the index, print a summary
     replay reindex             rebuild the index from the run folders
 
-`import` and `export` arrive in M2 and M5. In M1, `open` will also start the
-local server and the replay page.
+`open` then starts the local server on 127.0.0.1 and opens the replay page in
+the browser. `import` and `export` arrive in M2 and M5.
 """
 
 import argparse
 import sys
+import threading
+import webbrowser
 from pathlib import Path
 
 from replay.store import NotARun, check_run, fold, index_run, reindex
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"  # real runs live here and are never committed (rule 5)
+WEB_DIST = ROOT / "web" / "dist"  # the built page, from `npm run build`
+HOST = "127.0.0.1"  # never 0.0.0.0: nothing outside this computer may connect (rule 6)
 
 
 def minutes(ms: int | None) -> str:
@@ -43,8 +47,25 @@ def cmd_open(args) -> int:
     marked = f"critical step {critical}" if critical else "no critical step marked"
     print(f"Edits: {len(edits)}, {marked}, {len(state.corrections)} corrected")
     print(f"Indexed in {args.index}")
-    print("The replay page arrives in M1.")
+    if args.no_serve:
+        return 0
+    serve(args.index, args.port, f"/runs/{run.id}")
     return 0
+
+
+def serve(index: Path, port: int, path: str) -> None:
+    """Run the server until Ctrl+C, and open the page once it is listening."""
+    import uvicorn
+
+    from replay.api import create_app
+
+    if not (WEB_DIST / "index.html").is_file():
+        print("The page isn't built yet. Run: cd web; npm install; npm run build", file=sys.stderr)
+        print("Or, while developing: cd web; npm run dev", file=sys.stderr)
+    url = f"http://{HOST}:{port}{path}"
+    print(f"Replay page: {url}  (Ctrl+C to stop)")
+    threading.Timer(1.0, webbrowser.open, [url]).start()
+    uvicorn.run(create_app(index, WEB_DIST), host=HOST, port=port, log_level="warning")
 
 
 def cmd_reindex(args) -> int:
@@ -62,6 +83,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p_open = sub.add_parser("open", help="check a run, index it and print a summary")
     p_open.add_argument("run", help="a run folder, the one that holds run.json")
+    p_open.add_argument("--port", type=int, default=8765, help="default: 8765")
+    p_open.add_argument("--no-serve", action="store_true",
+                        help="check and index only, without starting the page")
     p_open.set_defaults(func=cmd_open)
     p_re = sub.add_parser("reindex", help="rebuild the index from the run folders")
     p_re.add_argument("--runs", type=Path, default=DATA / "runs",
