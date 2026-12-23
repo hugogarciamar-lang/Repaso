@@ -193,12 +193,12 @@ a { color: inherit; }
   .topbar-side.end { display: none; }
 }
 
-/* Recorded screen ---------------------------------------------------------- */
+/* Screen panel ---------------------------------------------------------------- */
 
-.screen-area {
+.stage {
   flex-grow: 1; min-height: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 14px; padding: 16px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--color-bg);
 }
 .screen {
   position: relative; flex-shrink: 0;
@@ -210,9 +210,18 @@ a { color: inherit; }
   transition: transform 200ms cubic-bezier(.2, .8, .2, 1);
 }
 
-.controls { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.transport {
+  display: flex; align-items: center; flex-shrink: 0;
+  height: 39px; padding-inline: 12px;
+}
+.transport-side { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; white-space: nowrap; }
+.transport-side.end { justify-content: flex-end; }
+.transport-buttons { display: flex; align-items: center; gap: 2px; }
+.time { font-family: var(--font-mono); }
+.muted-3 { color: var(--color-text-3); }
+
 .icon {
-  display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0;
+  display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; padding: 0;
   background: none; border: 0; border-radius: var(--radius-md); cursor: pointer;
   transition: background-color 120ms linear;
 }
@@ -222,25 +231,15 @@ a { color: inherit; }
   fill: none; stroke: var(--color-text); stroke-width: 1.2;
   stroke-linecap: round; stroke-linejoin: round;
 }
-.icon:disabled path { stroke: var(--color-text-3); }
+.icon:disabled path { stroke: var(--color-edge-strong); }
 
-.segmented {
-  display: flex; height: 28px; margin-left: 10px;
-  background: var(--color-panel); border-radius: var(--radius-md);
-}
+.segmented { display: flex; height: 24px; background: var(--color-bg); border-radius: var(--radius-md); }
 .segmented button {
-  height: 28px; padding-inline: 11px; cursor: pointer;
-  color: var(--color-text-2); background: none;
-  border: 1px solid transparent; border-radius: var(--radius-md);
+  height: 24px; padding-inline: 9px; cursor: pointer;
+  color: var(--color-text-2); background: none; border: 0; border-radius: var(--radius-md);
 }
-.segmented button[aria-pressed="true"] {
-  color: var(--color-text); background: var(--color-active); border-color: var(--color-edge-strong);
-}
+.segmented button[aria-pressed="true"] { color: var(--color-text); background: var(--color-active); }
 .segmented button:disabled { color: var(--color-text-3); cursor: default; }
-.source {
-  flex-grow: 1; text-align: right; color: var(--color-text-3);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 
 /* Inspector ---------------------------------------------------------------- */
 

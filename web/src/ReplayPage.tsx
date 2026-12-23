@@ -5,7 +5,7 @@ import { Message } from "./Message";
 import { NARROW, useKeyboard } from "./player/keyboard";
 import { PLAY_MS, usePreload } from "./player/preload";
 import { usePlayer } from "./player/store";
-import { Screen } from "./screen/Screen";
+import { ScreenPanel } from "./screen/Screen";
 import { StepsPanel } from "./steps/StepList";
 import { Timeline } from "./timeline/Timeline";
 import { TopBar } from "./TopBar";
@@ -78,9 +78,7 @@ export function ReplayPage({ runId }: { runId: string }) {
       {ws.view === "review" ? (
         <div className="panels" data-max={ws.maximized ?? undefined}>
           <StepsPanel steps={steps.data} phases={run.data.run.phases} critical={crit} />
-          <Panel id="screen" as="main" label="Screen" title={<h2>Screen</h2>}>
-            <Screen runId={runId} step={step} />
-          </Panel>
+          <ScreenPanel runId={runId} steps={steps.data} step={step} failures={failures} />
           <Panel id="details" as="aside" label="Step details" bodyClass="scroll"
             title={<h2 className="grow">{step.summary}</h2>} aside={`Step ${step.index}`}>
             <StepDetails step={step} steps={steps.data} detail={run.data} />
