@@ -117,3 +117,11 @@ def test_nothing_can_send_telemetry():
         except ModuleNotFoundError:
             found = False
         assert not found, f"{name} is installed"
+
+
+def test_the_schema_for_the_page_has_every_field_of_a_step():
+    from replay.api import schema
+    from replay.models import Step
+
+    step = schema()["$defs"]["Step"]
+    assert set(step["required"]) == set(Step.model_fields)

@@ -1,0 +1,129 @@
+/* Layout and parts of the page. Values come from tokens.css only. */
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 400 var(--text-sm) / 18px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, p { margin: 0; font: inherit; }
+button { font: inherit; color: inherit; }
+code { font-family: var(--font-mono); }
+a { color: inherit; }
+
+:focus-visible { outline: 2px solid var(--color-human); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Buttons --------------------------------------------------------------- */
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 28px; padding-inline: 10px;
+  background: var(--color-control);
+  border: 1px solid var(--color-edge);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 120ms linear;
+}
+.button:hover { background: var(--color-active); }
+.button:disabled { color: var(--color-text-3); cursor: default; background: var(--color-control); }
+
+/* Whole-page states ------------------------------------------------------- */
+
+.message {
+  display: grid; place-content: center; gap: 8px;
+  height: 100%; padding: 24px; text-align: center;
+}
+.message h1 { font-size: var(--text-lg); line-height: 26px; font-weight: 600; }
+.message p { color: var(--color-text-2); max-width: 46ch; }
+
+/* Runs list (until M6) ---------------------------------------------------- */
+
+.runs { max-width: 900px; margin: 0 auto; padding: 32px 16px; }
+.runs h1 { font-size: var(--text-lg); line-height: 26px; font-weight: 600; margin-bottom: 16px; }
+.runs ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-line); }
+.runs li {
+  display: flex; gap: 16px; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--color-line);
+}
+.runs li span { color: var(--color-text-3); flex-shrink: 0; }
+
+/* Replay page: 48 top bar, steps 280 | screen | inspector 320, timeline 204 */
+
+.replay {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  grid-template-rows: 48px minmax(0, 1fr) 204px;
+  grid-template-areas:
+    "top top top"
+    "steps stage inspector"
+    "timeline timeline timeline";
+}
+
+.topbar {
+  grid-area: top;
+  display: flex; align-items: center; gap: 10px;
+  padding-inline: 16px 14px;
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-line);
+  min-width: 0;
+}
+.topbar .crumb { color: var(--color-text-2); text-decoration: none; }
+.topbar .crumb:hover { color: var(--color-text); }
+.topbar .task {
+  font-weight: 500; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.topbar .checks { color: var(--color-text-3); white-space: nowrap; }
+.steps-toggle { display: none; }
+
+.steps {
+  grid-area: steps;
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--color-panel);
+  border-right: 1px solid var(--color-line);
+}
+.stage { grid-area: stage; min-width: 0; min-height: 0; }
+.inspector {
+  grid-area: inspector;
+  overflow-y: auto;
+  background: var(--color-panel);
+  border-left: 1px solid var(--color-line);
+}
+.timeline { grid-area: timeline; border-top: 1px solid var(--color-line); min-width: 0; }
+
+/* Below 1100 px the step list folds away behind a button. */
+@media (max-width: 1099px) {
+  .replay {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-areas:
+      "top top"
+      "stage inspector"
+      "timeline timeline";
+  }
+  .steps-toggle { display: inline-flex; }
+  .steps { display: none; }
+  .steps-open .steps {
+    display: flex;
+    position: fixed; top: 48px; bottom: 204px; left: 0; width: 280px; z-index: 10;
+  }
+}
+
+/* Below 860 px the page stacks: screen, timeline, inspector. */
+@media (max-width: 859px) {
+  .replay {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px auto 204px auto;
+    grid-template-areas: "top" "stage" "timeline" "inspector";
+  }
+  .steps-open .steps { bottom: 0; }
+  .inspector { border-left: 0; border-top: 1px solid var(--color-line); }
+}

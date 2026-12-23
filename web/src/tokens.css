@@ -1,0 +1,38 @@
+/* Every color, size and font in the page comes from here. The values are the
+   tokens in the Paper file "Trajectory replay". See docs/DESIGN.md, section 2. */
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+:root {
+  color-scheme: dark;
+  --color-bg: #121212;          /* behind the recorded screen */
+  --color-panel: #1e1e1e;       /* side panels, top bar, cards */
+  --color-control: #2a2a2a;     /* buttons, inputs */
+  --color-active: #363636;      /* hover and selected */
+  --color-line: #2c2c2c;        /* 1px separators */
+  --color-edge: #383838;        /* border of buttons and cards */
+  --color-edge-strong: #454545; /* border of the chosen segment, checkboxes */
+  --color-text: #eaeaea;
+  --color-text-2: #a6a6a6;      /* secondary */
+  --color-text-3: #949494;      /* step numbers, durations */
+  --color-fail: #ee8175;        /* failure only */
+  --color-human: #7fb0ea;       /* anything a person did, focus, element ids */
+  --color-app-1: #a8925c;       /* apps on the timeline */
+  --color-app-2: #5b9189;
+  --color-bar: #6e6e6e;         /* timeline bars */
+  --color-bar-after: #333333;   /* timeline bars after the critical step */
+
+  /* drawn on top of recorded screens, which are usually light */
+  --mark-hover: #3b82d6;
+  --mark-fail: #d9483a;
+  --mark-human: #3b82d6;
+
+  --font-sans: "Geist Variable", "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --text-sm: 13px;  /* line height 18px */
+  --text-base: 14px;/* line height 20 or 21px */
+  --text-lg: 20px;  /* line height 26px, weight 600 */
+  --radius-sm: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+}

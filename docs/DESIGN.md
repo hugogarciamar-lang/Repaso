@@ -23,39 +23,39 @@ Borrow habits, never identity: no logos, brand colors, icons or copied screens.
 
 ## 2. Tokens
 
-`web/src/tokens.css` holds these and nothing else defines a color. The names match the tokens in Paper.
+`web/src/tokens.css` holds these and nothing else defines a color. The values come from the tokens in the Paper file, which won on 23 December 2026. `--color-edge-strong`, the bar colors and the marks are used in Paper but aren't Paper tokens yet.
 
 ```css
 :root {
   color-scheme: dark;
-  --color-bg: #000000;          /* behind the recorded screen */
-  --color-panel: #0c0c0e;       /* side panels */
-  --color-raised: #161619;      /* buttons, inputs */
-  --color-active: #212126;      /* hover and selected */
-  --color-line: #242429;        /* 1px separators */
-  --color-text: #f4f4f5;
-  --color-text-2: #a3a3ab;      /* secondary */
-  --color-text-3: #7f7f89;      /* step numbers, durations */
-  --color-fail: #ff6f61;        /* failure only */
-  --color-fail-bg: #2b1210;
-  --color-fail-raised: #46201c;
-  --color-fail-text: #ffb3aa;
-  --color-human: #7db8ff;       /* anything a person did, focus, element ids */
-  --color-human-bg: #0f1f33;
-  --color-app-1: #e8c670;       /* apps on the timeline */
-  --color-app-2: #6fcfc0;
+  --color-bg: #121212;          /* behind the recorded screen */
+  --color-panel: #1e1e1e;       /* side panels, top bar, cards */
+  --color-control: #2a2a2a;     /* buttons, inputs */
+  --color-active: #363636;      /* hover and selected */
+  --color-line: #2c2c2c;        /* 1px separators */
+  --color-edge: #383838;        /* border of buttons and cards */
+  --color-edge-strong: #454545; /* border of the chosen segment, checkboxes */
+  --color-text: #eaeaea;
+  --color-text-2: #a6a6a6;      /* secondary */
+  --color-text-3: #949494;      /* step numbers, durations */
+  --color-fail: #ee8175;        /* failure only */
+  --color-human: #7fb0ea;       /* anything a person did, focus, element ids */
+  --color-app-1: #a8925c;       /* apps on the timeline */
+  --color-app-2: #5b9189;
+  --color-bar: #6e6e6e;         /* timeline bars */
+  --color-bar-after: #333333;   /* timeline bars after the critical step */
 
   /* drawn on top of recorded screens, which are usually light */
-  --mark-hover: #1769e0;
-  --mark-fail: #e0382a;
-  --mark-human: #1769e0;
+  --mark-hover: #3b82d6;
+  --mark-fail: #d9483a;
+  --mark-human: #3b82d6;
 
   --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --text-sm: 13px;  /* line height 18px */
   --text-base: 14px;/* line height 20 or 21px */
   --text-lg: 20px;  /* line height 26px, weight 600 */
-  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px;
+  --radius-sm: 4px; --radius-md: 5px; --radius-lg: 6px;
 }
 ```
 
@@ -63,7 +63,7 @@ Borrow habits, never identity: no logos, brand colors, icons or copied screens.
 - Red means the run broke. Never use it for delete buttons or form errors.
 - Blue means a person did it, or the keyboard is here. Never use it as decoration.
 - App colors appear only in the timeline and its app buttons.
-- `--color-text-3` is too faint on `--color-active`. On a selected row, use `--color-text-2`.
+- On a selected row, use `--color-text-2` for what is otherwise `--color-text-3`.
 - Nothing is smaller than 13px. Weights are 400, 500 and 600.
 - Mono is for ids and code only. Numbers use Geist with `font-variant-numeric: tabular-nums`.
 - No shadows inside the layout. Only the floating cards may have one.
@@ -84,7 +84,7 @@ At 1440 × 900:
 - Below 1100 px the step list folds away behind a button. Below 860 px the page stacks: screen, timeline, inspector.
 
 ### Step list
-Rows are 32 px: number, summary, duration. A header names each phase and its range. The selected row uses `--color-active`; the critical step uses the failure colors. Steps after it are at 60% opacity, because they follow a wrong action. The list follows the player and centers the current step, but stops following while the person is scrolling it.
+Rows are 32 px: number, summary, duration. A header names each phase and its range. The selected row uses `--color-active`; the critical step's number is in `--color-fail`. Steps after it are at 60% opacity, because they follow a wrong action. The list follows the player and centers the current step, but stops following while the person is scrolling it.
 
 ### Recorded screen
 - Shows the screen **before** the action, with the pointer where the action lands. "Show after action" switches to the result.

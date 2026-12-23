@@ -12,9 +12,10 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
+from pydantic.json_schema import models_json_schema
 
-from replay.models import Correction, Edit, Label, Run, Step
+from replay.models import Correction, Edit, Element, Label, Run, Step
 from replay.store import HEX64, find_blob, fold, list_runs, load_edits, load_run, load_steps
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
@@ -46,6 +47,46 @@ class RunDetail(BaseModel):
     labels: list[Label]  # the label in force on each labelled step
     corrections: list[Correction]
     critical: str | None  # id of the critical step, if one is marked
+
+
+def schema() -> dict:
+    """One JSON Schema holding every shape the page receives.
+
+    web/scripts/types.mjs turns it into web/src/api/types.ts, so the page's
+    types always follow models.py. Each shape is a property of one root object,
+    because the converter only writes the shapes a root reaches.
+    """
+    shapes = {"Run": Run, "Step": Step, "Element": Element, "Label": Label,
+              "Correction": Correction, "RunRow": RunRow, "RunDetail": RunDetail}
+    _, top = models_json_schema([(m, "serialization") for m in shapes.values()],
+                                ref_template="#/$defs/{model}")
+    defs = top["$defs"]
+    defs["Edit"] = TypeAdapter(Edit).json_schema(mode="serialization",
+                                                 ref_template="#/$defs/{model}")
+    defs["Edit"].pop("$defs", None)
+    for d in defs.values():
+        props = d.get("properties", {})
+        d["required"] = list(props)  # the server always sends every field, defaults included
+        for prop in props.values():
+            prop.pop("title", None)  # a title would become a needless named type
+            _tuple_as_items(prop)
+    names = [*shapes, "Edit"]
+    return {
+        "title": "Api",
+        "type": "object",
+        "properties": {n: {"$ref": f"#/$defs/{n}"} for n in names},
+        "required": names,
+        "additionalProperties": False,
+        "$defs": defs,
+    }
+
+
+def _tuple_as_items(prop: dict) -> None:
+    """Write a fixed-length list, like Element.bbox, the way the converter reads it."""
+    if "prefixItems" in prop:
+        prop["items"] = prop.pop("prefixItems")
+    for option in prop.get("anyOf", []):
+        _tuple_as_items(option)
 
 
 def _host_is_local(host: str) -> bool:

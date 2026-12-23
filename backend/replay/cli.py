@@ -2,6 +2,7 @@
 
     replay open <run folder>   check a run, add it to the index, print a summary
     replay reindex             rebuild the index from the run folders
+    replay schema              print the JSON Schema the web page's types are built from
 
 `open` then starts the local server on 127.0.0.1 and opens the replay page in
 the browser. `import` and `export` arrive in M2 and M5.
@@ -49,11 +50,11 @@ def cmd_open(args) -> int:
     print(f"Indexed in {args.index}")
     if args.no_serve:
         return 0
-    serve(args.index, args.port, f"/runs/{run.id}")
+    serve(args.index, args.port, f"/runs/{run.id}", browser=not args.no_browser)
     return 0
 
 
-def serve(index: Path, port: int, path: str) -> None:
+def serve(index: Path, port: int, path: str, browser: bool = True) -> None:
     """Run the server until Ctrl+C, and open the page once it is listening."""
     import uvicorn
 
@@ -64,7 +65,8 @@ def serve(index: Path, port: int, path: str) -> None:
         print("Or, while developing: cd web; npm run dev", file=sys.stderr)
     url = f"http://{HOST}:{port}{path}"
     print(f"Replay page: {url}  (Ctrl+C to stop)")
-    threading.Timer(1.0, webbrowser.open, [url]).start()
+    if browser:
+        threading.Timer(1.0, webbrowser.open, [url]).start()
     uvicorn.run(create_app(index, WEB_DIST), host=HOST, port=port, log_level="warning")
 
 
@@ -74,6 +76,15 @@ def cmd_reindex(args) -> int:
     for problem in problems:
         print(f"Left out {problem}", file=sys.stderr)
     return 1 if problems else 0
+
+
+def cmd_schema(args) -> int:
+    import json
+
+    from replay.api import schema
+
+    sys.stdout.write(json.dumps(schema(), indent=2) + "\n")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -86,11 +97,15 @@ def main(argv: list[str] | None = None) -> int:
     p_open.add_argument("--port", type=int, default=8765, help="default: 8765")
     p_open.add_argument("--no-serve", action="store_true",
                         help="check and index only, without starting the page")
+    p_open.add_argument("--no-browser", action="store_true",
+                        help="start the page without opening a browser")
     p_open.set_defaults(func=cmd_open)
     p_re = sub.add_parser("reindex", help="rebuild the index from the run folders")
     p_re.add_argument("--runs", type=Path, default=DATA / "runs",
                       help="folder holding run folders (default: data/runs)")
     p_re.set_defaults(func=cmd_reindex)
+    p_schema = sub.add_parser("schema", help="print the JSON Schema for the web page's types")
+    p_schema.set_defaults(func=cmd_schema)
     args = parser.parse_args(argv)
     return args.func(args)
 
