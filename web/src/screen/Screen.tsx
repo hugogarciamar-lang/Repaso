@@ -1,11 +1,10 @@
 // The recorded screen: before the action by default, with the agent's pointer
 // where the action lands. Run images are only ever shown as <img>, never as HTML.
 import { useLayoutEffect, useRef, useState } from "react";
-import { blobUrl, useElements } from "../api/client";
+import { blobUrl } from "../api/client";
 import type { Step } from "../api/types";
 import { usePlayer } from "../player/store";
 import { fit } from "./fit";
-import { sourceLine } from "./source";
 
 const CONTROLS = 28 + 14; // controls row and the gap above it
 const PADDING = 16;
@@ -15,7 +14,6 @@ export function Screen({ runId, step }: { runId: string; step: Step }) {
   const [space, setSpace] = useState({ width: 0, height: 0 });
   const showAfter = usePlayer((s) => s.showAfter) && step.after !== null;
   const obs = showAfter && step.after ? step.after : step.before;
-  const elements = useElements(runId, obs.elements);
 
   useLayoutEffect(() => {
     const node = area.current;
@@ -55,13 +53,12 @@ export function Screen({ runId, step }: { runId: string; step: Step }) {
           </svg>
         )}
       </div>
-      <Controls step={step} width={size.width}
-        source={elements.isSuccess ? sourceLine(elements.data) : ""} />
+      <Controls step={step} width={size.width} />
     </div>
   );
 }
 
-function Controls({ step, width, source }: { step: Step; width: number; source: string }) {
+function Controls({ step, width }: { step: Step; width: number }) {
   const { index, count, playing, showAfter, move, togglePlay, setShowAfter } = usePlayer();
   return (
     <div className="controls" style={{ width }}>
@@ -94,7 +91,6 @@ function Controls({ step, width, source }: { step: Step; width: number; source: 
           After
         </button>
       </div>
-      <span className="source">{source}</span>
     </div>
   );
 }

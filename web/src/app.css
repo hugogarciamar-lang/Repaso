@@ -54,84 +54,149 @@ a { color: inherit; }
 }
 .runs li span { color: var(--color-text-3); flex-shrink: 0; }
 
-/* Replay page: 48 top bar, steps 280 | screen | inspector 320, timeline 204 */
+/* Workspace (docs/WORKSPACE.md): top bar 38, panels split by 2px gaps showing
+   --color-bg, hint line 24. Sizes come from the workspace store as --left,
+   --right and --lower. */
 
-.replay {
-  display: grid;
-  height: 100%;
-  grid-template-columns: 280px minmax(0, 1fr) 320px;
-  grid-template-rows: 48px minmax(0, 1fr) 204px;
-  grid-template-areas:
-    "top top top"
-    "steps stage inspector"
-    "timeline timeline timeline";
+.workspace {
+  display: flex; flex-direction: column; height: 100%;
+  font-size: var(--text-xs); line-height: 16px;
 }
 
 .topbar {
-  grid-area: top;
-  display: flex; align-items: center; gap: 10px;
-  padding-inline: 16px 14px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+  gap: 16px; height: 38px; flex-shrink: 0; padding-inline: 12px;
   background: var(--color-panel);
+}
+.topbar-side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-side.end { justify-content: flex-end; }
+.topbar .product { font-weight: 500; text-decoration: none; flex-shrink: 0; }
+.topbar .product:hover { color: var(--color-text-2); }
+.topbar .task { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .checks { color: var(--color-text-2); white-space: nowrap; }
+.views { display: flex; gap: 2px; }
+.views button, .left-toggle {
+  height: 26px; padding-inline: 12px; cursor: pointer;
+  color: var(--color-text-2); background: none; border: 0; border-radius: var(--radius-md);
+  transition: background-color 120ms linear;
+}
+.views button:hover, .left-toggle:hover { background: var(--color-control); }
+.views button[aria-selected="true"] { color: var(--color-text); background: var(--color-active); }
+.left-toggle { display: none; margin-left: -8px; padding-inline: 8px; }
+
+.panels {
+  position: relative; flex-grow: 1; min-height: 0;
+  display: grid; gap: 2px; padding-top: 2px;
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+  /* The lower row never takes more than the window can spare. */
+  grid-template-rows: minmax(0, 1fr) min(var(--lower), calc(100% - 240px));
+  grid-template-areas:
+    "steps screen details"
+    "frames timeline timeline";
+}
+.panel {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--color-panel);
+}
+.panel[data-panel="steps"] { grid-area: steps; }
+.panel[data-panel="frames"] { grid-area: frames; }
+.panel[data-panel="screen"] { grid-area: screen; }
+.panel[data-panel="details"] { grid-area: details; }
+.panel[data-panel="timeline"] { grid-area: timeline; }
+
+.panel-head {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  height: 32px; padding-inline: 12px;
   border-bottom: 1px solid var(--color-line);
-  min-width: 0;
+  white-space: nowrap; user-select: none;
 }
-.topbar .crumb { color: var(--color-text-2); text-decoration: none; }
-.topbar .crumb:hover { color: var(--color-text); }
-.topbar .task {
-  font-weight: 500; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.topbar .checks { color: var(--color-text-3); white-space: nowrap; }
-.steps-toggle { display: none; }
+.panel-title { display: flex; align-items: center; gap: 8px; flex-grow: 1; min-width: 0; }
+.panel-head h2 { font-weight: 500; }
+.panel-aside { display: flex; align-items: center; gap: 8px; flex-shrink: 0; color: var(--color-text-3); }
+.panel-sub { flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-3); }
+.panel-body { position: relative; flex-grow: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel-body.scroll { overflow-y: auto; display: block; }
 
-.steps {
-  grid-area: steps;
-  display: flex; flex-direction: column; min-height: 0;
-  background: var(--color-panel);
-  border-right: 1px solid var(--color-line);
-}
-.stage { grid-area: stage; min-width: 0; min-height: 0; }
-.inspector {
-  grid-area: inspector;
-  overflow-y: auto;
-  background: var(--color-panel);
-  border-left: 1px solid var(--color-line);
-}
-.timeline { grid-area: timeline; border-top: 1px solid var(--color-line); min-width: 0; }
+/* A panel filling the window: the others step aside. */
+.panels[data-max] > .panel { display: none; }
+.panels[data-max] > .divider { display: none; }
+.panels[data-max="steps"] > [data-panel="steps"],
+.panels[data-max="frames"] > [data-panel="frames"],
+.panels[data-max="screen"] > [data-panel="screen"],
+.panels[data-max="details"] > [data-panel="details"],
+.panels[data-max="timeline"] > [data-panel="timeline"] { display: flex; grid-area: 1 / 1 / -1 / -1; }
 
-/* Below 1100 px the step list folds away behind a button. */
+/* Handles over the gaps. They are wider than the gap, so they are easy to catch. */
+.divider { position: absolute; z-index: 5; touch-action: none; }
+.divider-left { top: 2px; bottom: 0; left: calc(var(--left) - 2px); width: 6px; cursor: col-resize; }
+.divider-right {
+  top: 2px; bottom: calc(min(var(--lower), 100% - 240px) + 2px);
+  right: calc(var(--right) - 2px); width: 6px; cursor: col-resize;
+}
+.divider-lower {
+  left: 0; right: 0; bottom: calc(min(var(--lower), 100% - 240px) - 2px); height: 6px;
+  cursor: row-resize;
+}
+.divider:hover, .divider:focus-visible { background: var(--color-edge); outline: none; }
+
+/* `\` folds the left column away. */
+.left-hidden .panels {
+  grid-template-columns: minmax(0, 1fr) var(--right);
+  grid-template-areas: "screen details" "timeline timeline";
+}
+.left-hidden .panel[data-panel="steps"], .left-hidden .panel[data-panel="frames"],
+.left-hidden .divider-left { display: none; }
+
+.hint-line {
+  display: flex; align-items: center; gap: 16px; flex-shrink: 0;
+  height: 24px; padding-inline: 12px;
+  color: var(--color-text-3); white-space: nowrap;
+}
+.hint-line .grow { overflow: hidden; text-overflow: ellipsis; }
+
+.later {
+  flex-grow: 1; margin-top: 2px; padding: 48px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  background: var(--color-panel);
+}
+.later h2 { font-size: var(--text-lg); line-height: 26px; font-weight: 600; }
+.later p { max-width: 56ch; color: var(--color-text-2); line-height: 17px; }
+
+/* Below 1100 px the left panels fold away, and open over the screen with `\`. */
 @media (max-width: 1099px) {
-  .replay {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-areas:
-      "top top"
-      "stage inspector"
-      "timeline timeline";
+  .left-toggle { display: inline-flex; align-items: center; }
+  .panels, .left-hidden .panels {
+    grid-template-columns: minmax(0, 1fr) var(--right);
+    grid-template-areas: "screen details" "timeline timeline";
   }
-  .steps-toggle { display: inline-flex; }
-  .steps { display: none; }
-  .steps-open .steps {
-    display: flex;
-    position: fixed; top: 48px; bottom: 204px; left: 0; width: 280px; z-index: 10;
+  .panel[data-panel="steps"], .panel[data-panel="frames"], .divider-left { display: none; }
+  .left-open .panel[data-panel="steps"], .left-open .panel[data-panel="frames"] {
+    display: flex; position: absolute; left: 0; z-index: 10; width: var(--left);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
   }
+  .left-open .panel[data-panel="steps"] { top: 2px; bottom: calc(min(var(--lower), 100% - 240px) + 2px); }
+  .left-open .panel[data-panel="frames"] { bottom: 0; height: min(var(--lower), 100% - 240px); }
 }
 
-/* Below 860 px the page stacks: screen, timeline, inspector. */
+/* Below 860 px the panels stack: screen, step details, timeline. */
 @media (max-width: 859px) {
-  .replay {
-    height: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 48px auto 204px auto;
-    grid-template-areas: "top" "stage" "timeline" "inspector";
+  .workspace { height: auto; min-height: 100%; }
+  .panels, .left-hidden .panels {
+    display: flex; flex-direction: column;
   }
-  .steps-open .steps { bottom: 0; }
-  .inspector { border-left: 0; border-top: 1px solid var(--color-line); }
+  .panel[data-panel="screen"] { height: 62vh; min-height: 320px; }
+  .panel[data-panel="timeline"] { height: var(--lower); }
+  .divider { display: none; }
+  .left-open .panel[data-panel="steps"] { position: fixed; top: 40px; bottom: auto; height: 60vh; }
+  .left-open .panel[data-panel="frames"] { position: fixed; top: calc(40px + 60vh); bottom: auto; height: 30vh; }
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+  .topbar-side.end { display: none; }
 }
 
 /* Recorded screen ---------------------------------------------------------- */
 
 .screen-area {
-  height: 100%;
+  flex-grow: 1; min-height: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 16px;
 }
