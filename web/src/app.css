@@ -241,34 +241,48 @@ a { color: inherit; }
 .segmented button[aria-pressed="true"] { color: var(--color-text); background: var(--color-active); }
 .segmented button:disabled { color: var(--color-text-3); cursor: default; }
 
-/* Inspector ---------------------------------------------------------------- */
+/* Step details ---------------------------------------------------------------- */
 
 .panel-section {
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 12px 14px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px 12px;
   border-bottom: 1px solid var(--color-line);
 }
-.panel-section.head { gap: 3px; }
-.panel-section h2 { font-weight: 500; }
-.panel-section .button { align-self: stretch; margin-top: 4px; }
-.step-title { font-size: 15px !important; line-height: 21px; }
-.section-head { display: flex; align-items: center; gap: 7px; }
+.panel-section h2 { font-weight: 400; }
+.panel-section .button { align-self: stretch; }
+.section-head { display: flex; align-items: center; gap: 7px; min-height: 16px; }
 .section-head h2 { flex-grow: 1; }
 .muted { color: var(--color-text-2); }
-.body { color: var(--color-text-2); line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.body { color: var(--color-text-2); line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fail-dot {
   display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: 1px;
   border-radius: 3px; background: var(--color-fail);
 }
 .evidence {
-  display: flex; align-items: center; gap: 8px; height: 28px; margin-top: 4px;
+  display: flex; align-items: center; gap: 8px; height: 26px;
   padding-inline: 8px; text-align: left; cursor: pointer;
   background: var(--color-control); border: 1px solid var(--color-edge); border-radius: var(--radius-md);
   transition: background-color 120ms linear;
 }
 .evidence:hover { background: var(--color-active); }
-.evidence .grow { flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evidence .grow { white-space: nowrap; }
 .element-id { color: var(--color-human); }
+.button { height: 26px; }
+
+.share-bar { display: flex; gap: 2px; height: 6px; }
+.share-bar span { min-width: 2px; }
+.app-row {
+  display: flex; align-items: center; gap: 8px; height: 20px; margin-inline: -4px; padding-inline: 4px;
+  text-align: left; cursor: pointer; white-space: nowrap;
+  background: none; border: 0; border-radius: var(--radius-sm);
+  transition: background-color 120ms linear;
+}
+.app-row:hover { background: var(--color-control); }
+.app-row[aria-pressed="true"] { background: var(--color-active); }
+.swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.app-steps { width: 66px; flex-shrink: 0; text-align: right; color: var(--color-text-3); }
+.app-time { width: 48px; flex-shrink: 0; text-align: right; color: var(--color-text-2); }
+.app-share { width: 38px; flex-shrink: 0; text-align: right; }
 
 /* Steps panel --------------------------------------------------------------- */
 
@@ -329,22 +343,6 @@ a { color: inherit; }
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 16px 12px;
 }
-.apps { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.app {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 28px; padding-inline: 6px 10px; margin-left: -6px; margin-right: 6px;
-  color: var(--color-text-2); background: none; border: 0; border-radius: var(--radius-sm);
-  cursor: pointer; white-space: nowrap;
-  transition: background-color 120ms linear;
-}
-.app:hover { background: var(--color-control); }
-.app[aria-pressed="true"] { color: var(--color-text); background: var(--color-active); }
-.swatch { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
-.hint {
-  flex-grow: 1; text-align: right; color: var(--color-text-3);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
 /* Track names on the left, like an editor's track headers. */
 .tracks { display: flex; gap: 8px; min-width: 0; }
 .track-names { position: relative; width: 56px; flex-shrink: 0; }

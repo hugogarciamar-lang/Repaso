@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Run, Step } from "../api/types";
-import { G, appShares, arcLabel, filmTiles, layoutTimeline, rulerTicks, stepAt } from "./layout";
+import { G, arcLabel, filmTiles, layoutTimeline, rulerTicks, stepAt } from "./layout";
 
 const dir = new URL("../../../samples/sample_run/", import.meta.url);
 const run = JSON.parse(readFileSync(new URL("run.json", dir), "utf8")) as Run;
@@ -57,10 +57,6 @@ describe("the sample's timeline", () => {
       expect(h).toBeLessThanOrEqual(G.maxBar);
     }
   });
-
-  it("gives Mail 47% of the time and Accounts 53%", () => {
-    expect(appShares(steps).map((s) => [s.app, s.percent])).toEqual([["Mail", 47], ["Accounts", 53]]);
-  });
 });
 
 it("draws a stub, not a guess, for a step with no recorded time", () => {
@@ -68,7 +64,6 @@ it("draws a stub, not a guess, for a step with no recorded time", () => {
   const untimed = { ...steps[3]!, t_start_ms: null, t_end_ms: null };
   const layout = layoutTimeline([...timed, untimed], [], 400);
   expect(layout.h[3]).toBe(G.unknownBar);
-  expect(appShares([untimed])).toEqual([]);
 });
 
 it("words the arc by failure type", () => {

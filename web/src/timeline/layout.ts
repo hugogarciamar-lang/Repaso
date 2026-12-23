@@ -141,24 +141,6 @@ export function filmTiles(layout: Layout, group: Group, tileWidth: number): Tile
   return tiles;
 }
 
-export interface AppShare {
-  app: string;
-  ms: number;
-  percent: number;
-}
-
-/** Each app's share of the recorded time, in the order the run first used them. */
-export function appShares(steps: Step[]): AppShare[] {
-  const ms = new Map<string, number>();
-  for (const s of steps) {
-    const d = durationMs(s);
-    if (s.app == null || d == null) continue; // unknown stays out, not guessed
-    ms.set(s.app, (ms.get(s.app) ?? 0) + d);
-  }
-  const total = [...ms.values()].reduce((a, b) => a + b, 0);
-  return [...ms].map(([app, t]) => ({ app, ms: t, percent: total ? Math.round((t / total) * 100) : 0 }));
-}
-
 /** The words on the arc from the cause to the critical step. */
 export function arcLabel(failure: Label["failure"], steps: number): string {
   const n = `${steps} ${steps === 1 ? "step" : "steps"}`;
