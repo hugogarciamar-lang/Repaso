@@ -4,7 +4,7 @@ A dark editing room. The recorded screen is the only bright thing in it, and col
 
 **Sources, in order of authority**
 1. This file
-2. The Paper file "Trajectory replay" (three screens: Runs; Replay, failure; Replay, corrected). Pictures of them are in `docs/screens/`
+2. The Paper file "Trajectory replay". For the replay page, its screens "Workspace, Review" and "Workspace, Map", described in `docs/WORKSPACE.md`. Pictures are in `docs/screens/`
 3. `docs/prototype.html`, for how it should feel in use. Open it in a browser. Its code is a sketch, not something to copy
 
 ## 1. What we learned from the references
@@ -52,6 +52,7 @@ Borrow habits, never identity: no logos, brand colors, icons or copied screens.
 
   --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
+  --text-xs: 12px;  /* line height 16px. Panel text, the smallest size */
   --text-sm: 13px;  /* line height 18px */
   --text-base: 14px;/* line height 20 or 21px */
   --text-lg: 20px;  /* line height 26px, weight 600 */
@@ -64,60 +65,15 @@ Borrow habits, never identity: no logos, brand colors, icons or copied screens.
 - Blue means a person did it, or the keyboard is here. Never use it as decoration.
 - App colors appear only in the timeline and its app buttons.
 - On a selected row, use `--color-text-2` for what is otherwise `--color-text-3`.
-- Nothing is smaller than 13px. Weights are 400, 500 and 600.
+- Fields and buttons inside panels are 26px tall. Panels are split by 2px gaps showing `--color-bg`; lines stay between sections inside a panel.
+- Panel text is `--text-xs`, 12px on a 16px line, and nothing is smaller. Weights are 400, 500 and 600.
 - Mono is for ids and code only. Numbers use Geist with `font-variant-numeric: tabular-nums`.
 - No shadows inside the layout. Only the floating cards may have one.
 - Ship the fonts with the app. It must work offline.
 
-## 3. Replay page
+## 3. Workspace
 
-At 1440 × 900:
-
-```text
-┌──────────────────────────── top bar, 48 ────────────────────────────┐
-│ steps, 280 │            recorded screen             │ inspector, 320 │
-│            │            controls under it           │                │
-├──────────────────────────── timeline, 204 ──────────────────────────┤
-```
-
-- The recorded screen gets all the space that's left and keeps its proportions.
-- Below 1100 px the step list folds away behind a button. Below 860 px the page stacks: screen, timeline, inspector.
-
-### Step list
-Rows are 32 px: number, summary, duration. A header names each phase and its range. The selected row uses `--color-active`; the critical step's number is in `--color-fail`. Steps after it are at 60% opacity, because they follow a wrong action. The list follows the player and centers the current step, but stops following while the person is scrolling it.
-
-### Recorded screen
-- Shows the screen **before** the action, with the pointer where the action lands. "Show after action" switches to the result.
-- Hover draws a blue outline that glides between elements, and opens the element card beside it.
-- **Element card:** name, id, role, value, state, last changed. Rows without data are left out, not shown empty.
-- A line under the screen says where hover data comes from: "From page structure", "From accessibility tree", "Detected from image" or "This run has no element data".
-- On the critical step, the element the agent used has a red outline. The person's choice has a blue one.
-
-### Inspector
-Always starts with the step, its summary and what the agent was thinking. Then one of:
-
-| State | Shows |
-|---|---|
-| Nothing marked | "Correct this step" and "Mark as wrong" |
-| Critical step | Failure card, then "Correct this step" as the main button |
-| Cause step | Which step it explains, with a button to go there |
-| Picking | "Click the right element on the screen" and Cancel |
-| Corrected | Correction card: element, what went wrong, step that caused it, why |
-| After the critical step | "This happened after the mistake, so it stays out of the export." |
-
-Rows in the failure card are evidence. Pointing at one lights up that element on the screen, and a step row jumps there.
-
-### Timeline
-Laid out like a video editor, with few controls. Top to bottom:
-- **Ruler:** step numbers, spaced at least 56 px apart, with finer ticks between.
-- **Clips:** one per phase, with its name in the corner. The clip holding the current step has the `--color-edge-strong` border. Along its top runs a filmstrip of the screens before each action, each thumbnail showing the step at its middle. Under it, one bar per step, taller when the step took longer.
-- **App track:** a colored line per step showing the app.
-- **Playhead:** a `--color-text` line through every track, with a handle on the ruler. Never red.
-- Track names (Screens, Steps, Apps) sit in a 56 px column on the left, under the current step number.
-- The cause is a white bar, the critical step red, a corrected step blue. The arc joins the first two, with its label in the middle: "Forgotten for 156 steps".
-- The label's words depend on the failure type. Use "Forgotten for…" for state drift only. For the rest, use "Caused 156 steps earlier".
-- Pointing at it shows a preview of that step. Dragging scrubs.
-- App buttons show each app's share of time. Pressing one dims the other apps, but never the cause or the critical step.
+Replaced by `docs/WORKSPACE.md` (23 December 2026), with the pictures in `docs/screens/`. The rules below still apply, with the changes in its section 7.
 
 ## 4. Runs page
 
@@ -137,6 +93,9 @@ One question, answered at the top: how many runs need me? Then filters and a tab
 | W | Mark this step as wrong |
 | Esc | Cancel picking |
 | Ctrl or Cmd + Z | Undo the last edit |
+| `[` `]` | Previous or next failure |
+| `\` | Hide or show the left panels |
+| `1` `2` | Review, Map |
 
 Keys do nothing while someone is typing in a field.
 

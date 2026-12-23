@@ -29,6 +29,7 @@
 
   --font-sans: "Geist Variable", "Geist", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --text-xs: 12px;  /* line height 16px. Panel text, the smallest size */
   --text-sm: 13px;  /* line height 18px */
   --text-base: 14px;/* line height 20 or 21px */
   --text-lg: 20px;  /* line height 26px, weight 600 */

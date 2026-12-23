@@ -1,6 +1,6 @@
 # Project context
 
-We're building a local tool to replay a computer-use agent's run, find the step that broke it, correct that step and export clean training data. The product has no name yet, so use `replay` in code.
+We're building a local tool to replay a computer-use agent's run, find the step that broke it, correct that step and export clean training data. The product is called **Repaso** in the interface. The code keeps the name `replay`.
 
 **Read first**
 - `docs/ARCHITECTURE.md` for structure, schema, rules and build order
