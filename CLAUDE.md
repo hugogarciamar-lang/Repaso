@@ -24,16 +24,17 @@ Hugo knows HTML, CSS and some JavaScript and Python. He wants to understand the 
 
 ## Current state
 
-**M1 is done.** Next is **M2**, the OSWorld 2.0 importer, in section 10 of the architecture. Work on one milestone at a time, and stop when its check passes so Hugo can try it.
+**M1 and W1 are done.** W1 is the workspace layout in `docs/WORKSPACE.md`, on the branch `w1-workspace`. Next is **M2**, the OSWorld 2.0 importer, in section 10 of the architecture; W2 (the timeline tracks) also waits. Work on one milestone at a time, and stop when its check passes so Hugo can try it.
 
 What exists:
 - `backend/replay/models.py`: the schema from section 5, unchanged.
 - `backend/replay/store.py`: blobs, loading a run, `fold()` (edits into current state), `append_edit()`, `undo()`, checking a run folder, and the SQLite index.
 - `backend/replay/api.py`: the server. Runs, steps, blobs and 240 px WebP thumbnails (cached in `data/cache/thumbs`). Refuses any Host or Origin that isn't this computer. `schema()` feeds `npm run types`.
 - `backend/replay/cli.py`: `replay open` (check, index, serve the built page on 127.0.0.1:8765, open the browser), `replay reindex`, `replay schema`.
-- `web/`: the replay page. Screen with the agent's pointer and before/after, step list (virtual, follows the player, find by number or words), timeline laid out like a video editor (ruler, a clip per phase with a filmstrip over bars by duration, app track, playhead, arc from cause to critical step, preview on hover, drag to scrub), inspector, keyboard. The step is kept in the address (`?step=218`).
+- `web/`: the replay page as a workspace (`web/src/workspace/`): top bar with Review, Map and Export, five panels with 32px headers split by 2px gaps, and a hint line. Dividers drag and their sizes are saved in the browser (`repaso.workspace`); double-clicking a header fills the window. Steps (virtual, phases fold, find behind the magnifier), Screen (window title, transport with previous and next failure), Step details (reasoning, failure, correction, Apps), Frames (3 across, virtual, 240px thumbnails), and the M1 timeline in its new place. Map and Export only say what they will hold. The step is kept in the address (`?step=218`).
+- `samples/bare_run`: the sample's first 12 steps with no times, apps or elements, id `bare_run`. Made by the same script.
 - `samples/sample_run`: made by `samples/make_sample_run.py`. `expected/` holds only `edits.jsonl` so far; the expected export comes in M5.
-- Tests: 62 backend (pytest), 25 unit (Vitest: layout, rows, keys, player), 4 end-to-end (Playwright in Edge, the M1 check).
+- Tests: 63 backend (pytest), 38 unit (Vitest: layout, rows and folding, keys, player, hint line, apps, frame grid, clock), 9 end-to-end (Playwright in Edge: the M1 check, and the W1 check with the sample and `bare_run`).
 
 Decisions made in M0:
 - A new critical label leaves the old one as a label that is no longer critical. Undoing the new one makes the old one critical again.
@@ -49,6 +50,14 @@ Decisions made in M1:
 - `docs/prototype.html` and `docs/screens/` still don't exist; Paper is the reference.
 
 The project sits in OneDrive, which locks and marks files read-only. If uv says "Access denied" (`Acceso denegado`) on a file in `backend\.venv`, delete `backend\.venv` and run the command again. A running `replay open` also locks `replay.exe`: stop it before `uv add` or `uv sync`. Tests must not copy folder attributes from `samples/`.
+
+Decisions made in W1:
+- The interface is called Repaso. The code keeps the name `replay`.
+- Map and Export are tabs now, but only explain what they will hold. Drawing a made-up graph would break rule 3.
+- `--text-xs: 12px` (16px line) is the panel text size and the smallest one.
+- The sample's real app numbers are Mail 198 steps and Accounts 120. The Paper picture's 138 and 180 were made up for the drawing.
+- No real OSWorld run was tried yet: that needs M2.
+- Right after `npm run check`, `npm test` can fail with "Vitest failed to find the current suite". Wait a few seconds and run it again.
 
 Update this section whenever a milestone ends.
 

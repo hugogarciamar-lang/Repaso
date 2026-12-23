@@ -2,7 +2,7 @@
 // itself. TanStack Virtual keeps only the rows in view on the page, so a
 // 500-step run costs the same as a 20-step one.
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Phase, Step } from "../api/types";
 import { durationMs, seconds } from "../format";
 import { usePlayer } from "../player/store";
@@ -89,6 +89,15 @@ function StepRows({ steps, phases, critical, query }: Props & { query: string })
   );
   const scroller = useRef<HTMLDivElement>(null);
   const scrolledAt = useRef(0);
+  // A hidden list has no height. When it shows again, it follows the player.
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setShown(node.clientHeight > 0));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   const list = useVirtualizer({
     count: rows.length,
@@ -100,10 +109,10 @@ function StepRows({ steps, phases, critical, query }: Props & { query: string })
   // Follow the player: keep the current step in the middle, unless the person
   // has just scrolled the list themselves.
   useEffect(() => {
-    if (Date.now() - scrolledAt.current < STOP_FOLLOWING_MS) return;
+    if (!shown || Date.now() - scrolledAt.current < STOP_FOLLOWING_MS) return;
     const row = rows.findIndex((r) => r.kind === "step" && r.index === index);
     if (row >= 0) list.scrollToIndex(row, { align: "center" });
-  }, [index, rows, list]);
+  }, [index, rows, list, shown]);
 
   const personScrolled = () => (scrolledAt.current = Date.now());
   const toggle = (first: number, open: boolean) => setFolds((f) => ({ ...f, [first]: !open }));
