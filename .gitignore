@@ -1,0 +1,17 @@
+# Real runs never leave this computer (rule 5)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Rebuildable index
+*.sqlite
+*.sqlite-journal
+
+# Node
+node_modules/
+dist/
