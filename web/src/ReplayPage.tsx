@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type CSSProperties } from "react";
 import { useRun, useSteps } from "./api/client";
+import { FramesPanel } from "./frames/Frames";
 import { StepDetails } from "./inspector/StepDetails";
 import { Message } from "./Message";
 import { NARROW, useKeyboard } from "./player/keyboard";
@@ -83,9 +84,7 @@ export function ReplayPage({ runId }: { runId: string }) {
             title={<h2 className="grow">{step.summary}</h2>} aside={`Step ${step.index}`}>
             <StepDetails step={step} steps={steps.data} detail={run.data} />
           </Panel>
-          <Panel id="frames" label="Frames" title={<h2>Frames</h2>} aside={steps.data.length}>
-            {null}
-          </Panel>
+          <FramesPanel runId={runId} steps={steps.data} critical={crit} />
           <Panel id="timeline" label="Timeline" title={<h2>Timeline</h2>} bodyClass="timeline">
             <Timeline runId={runId} steps={steps.data} phases={run.data.run.phases}
               critical={crit} cause={cause >= 0 ? cause : null}
